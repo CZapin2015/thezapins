@@ -2,7 +2,8 @@ name = "thezapins"
 compatibility_date = "2024-09-23"
 pages_build_output_dir = "./dist"
 
-[[d1_databases]]
-binding = "DB"
-database_name = "thezapins-db"
-database_id = "65abc9f8-422c-43ae-9c24-75f3253b6ff5"
+# No D1 database: RSVPs are by mail only, so the online RSVP form stays hidden.
+# The old thezapins-db database was deleted from Cloudflare (Nov 29-30, 2026),
+# and a binding to a missing database makes every deploy fail. Without the
+# binding, /api/settings and /api/rsvp fall back to "closed" and the site hides
+# the RSVP section, which is what we want.
