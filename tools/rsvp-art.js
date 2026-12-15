@@ -17,15 +17,18 @@ function between(open, close, body) {
 }
 const W = ART.words;
 const word = (k) => `<path transform="translate(${W[k].x} ${W[k].y})" fill-rule="evenodd" d="${W[k].d}"/>`;
-// One line of type, set to the printed line's exact width. y is the baseline.
-const line = (cls, cx, y, w, size, text) =>
-  `<text class="${cls}" x="${+(cx - w / 2).toFixed(1)}" y="${y}" font-size="${size}" textLength="${w}" lengthAdjust="spacing">${text}</text>`;
+// One line of type, set from the printed line's width. y is the baseline.
+// A phone shows the card far smaller than the printed one, so the serif lines are set larger
+// than printed (READ), about their own centres; the script lettering keeps its printed size.
+const READ = { c: 1.2, i: 1.3 };
+const line = (cls, cx, y, w, size, text, k = READ[cls]) =>
+  `<text class="${cls}" x="${+(cx - w * k / 2).toFixed(1)}" y="${y}" font-size="${+(size * k).toFixed(1)}" textLength="${+(w * k).toFixed(1)}" lengthAdjust="spacing">${text}</text>`;
 
 /* ---- The invitation: drawn in the photograph's own pixels (card 1600 x 2240) ---- */
 const IC = 901;
 between('<!--ART:INV-->', '<!--/ART:INV-->', [
+  '<span class="inv-bh" aria-hidden="true" dir="rtl">&#x5D1;&#x5F4;&#x5D4;</span>',
   '<svg class="card-svg" viewBox="100 -68 1600 2240" aria-hidden="true">',
-  '<text class="bh" x="1626" y="27" font-size="40" text-anchor="end" direction="rtl">&#x5D1;&#x5F4;&#x5D4;</text>',
   line('c', IC, 246, 662, 39.5, 'MR. AND MRS. ANDREW MOSBERG'),
   line('i', IC, 305, 661, 33.5, 'request the pleasure of your company'),
   line('i', IC, 366, 594, 33.5, 'at the marriage of their daughter'),
@@ -49,15 +52,15 @@ between('<!--ART:EV-->', '<!--/ART:EV-->', [
   '<svg class="card-svg" viewBox="-57 -61 933 1292" aria-hidden="true">',
   '<rect x="1" y="-3" width="817" height="1176" fill="none" stroke="currentColor" stroke-width="6"/>',
   word('join'),
-  line('c', EC, 333.8, 391, 30.7, 'AT THE EAU PALM BEACH'),
-  line('c', EC, 433.2, 319.8, 38.2, 'WELCOME PARTY'),
-  line('c', EC, 484.3, 404, 30.7, 'SATURDAY, JANUARY 23RD'),
-  line('i', EC, 534, 99, 28, '7:30 pm'),
+  line('c', EC, 333.8, 391, 30.7, 'AT THE EAU PALM BEACH', 1.15),
+  line('c', EC, 433.2, 319.8, 38.2, 'WELCOME PARTY', 1.1),
+  line('c', EC, 484.3, 404, 30.7, 'SATURDAY, JANUARY 23RD', 1.15),
+  line('i', EC, 536, 99, 28, '7:30 pm', 1.25),
   word('chic'),
   word('sprig'),
-  line('c', EC, 932.8, 213.2, 38.2, 'BREAKFAST'),
-  line('c', EC, 985.3, 375.8, 30.7, 'MONDAY, JANUARY 25TH'),
-  line('i', EC, 1040, 265, 28, '9:00 am to 11:00 am'),
+  line('c', EC, 932.8, 213.2, 38.2, 'BREAKFAST', 1.1),
+  line('c', EC, 985.3, 375.8, 30.7, 'MONDAY, JANUARY 25TH', 1.15),
+  line('i', EC, 1042, 265, 28, '9:00 am to 11:00 am', 1.25),
   '</svg>',
 ].join('\n'));
 
