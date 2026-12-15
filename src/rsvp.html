@@ -152,23 +152,29 @@
     .flap-outer { top: 0; transform-origin: 50% 0; transform: perspective(1500px) rotateX(0deg); }
     .flap-inner { top: -60.19%; transform-origin: 50% 100%; transform: perspective(1500px) rotateX(-180deg); }
 
-    /* Wax seal, pressed with the monogram */
-    .seal {
+    /* Wax seal, pressed with the monogram. It is two pieces that sit as one until it is broken:
+       the upper piece is stuck to the flap and lifts away with it, the lower stays on the envelope. */
+    .seal-piece {
       position: absolute;
       left: 50%;
-      top: 56.6%;
       width: 12.8%;
       aspect-ratio: 1;
       transform: translate(-50%, -50%);
+      filter: drop-shadow(0 6px 7px rgba(0, 0, 0, 0.4)) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.3));
+    }
+    .seal-lower { top: 56.6%; }
+    .seal-upper { top: 94.04%; }          /* the same spot, measured on the flap */
+    .seal {
+      position: absolute;
+      inset: 0;
       border-radius: 47% 53% 50% 50% / 53% 46% 54% 47%;
       background: radial-gradient(circle at 33% 26%, #f3e0b4 0%, #d8b97b 26%, #b9975a 60%, #92733c 100%);
       box-shadow:
-        0 7px 14px rgba(0, 0, 0, 0.38),
-        0 1px 2px rgba(0, 0, 0, 0.3),
         inset 0 2px 3px rgba(255, 244, 214, 0.55),
         inset 0 -4px 7px rgba(84, 58, 18, 0.5);
       overflow: hidden;
     }
+    .seal-upper .seal { clip-path: polygon(0 0, 100% 0, 100% 47%, 84% 55%, 69% 48%, 53% 57%, 38% 50%, 21% 58%, 0 51%); }
     .seal-press {
       position: absolute;
       inset: 13%;
@@ -486,18 +492,7 @@
       stroke-dashoffset: 60;
       animation: draw 0.45s ease-out forwards;
     }
-    /* Initials are written one letter at a time, as a pen would */
-    .mark.initials { font-size: 21px; transform: translateX(-50%) rotate(var(--lean, -5deg)); }
-    .mark.initials .l {
-      display: inline-block;
-      clip-path: inset(-40% 100% -40% -15%);
-      animation: write 0.34s cubic-bezier(0.4, 0, 0.3, 1) forwards;
-    }
     @keyframes draw { to { stroke-dashoffset: 0; } }
-    @keyframes write { to { clip-path: inset(-40% -15% -40% -15%); } }
-    /* An entrée was tapped before the name was written: point at the name line */
-    .guest.needs-name .ink-line { border-bottom-color: var(--pen); }
-    .guest.needs-name .ink-line::placeholder { color: var(--pen); opacity: 0.85; animation: breathe 1.6s ease-in-out infinite; }
     .choice.dim { opacity: 0.55; }
     .choice.dim:hover { opacity: 0.85; }
 
@@ -684,7 +679,6 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
       .mark path { stroke-dashoffset: 0; }
-      .mark.initials .l { animation: none; clip-path: none; }
     }
   </style>
 </head>
@@ -734,7 +728,7 @@
       <!-- In front of the invitation: the pocket, the closed flap, the seal -->
       <div class="layer infront" id="envFront" aria-hidden="true">
         <svg class="env" viewBox="0 0 725 525" preserveAspectRatio="none">
-          <path d="M0 0 L362.5 250 L725 0 L725 519 Q725 525 719 525 L6 525 Q0 525 0 519 Z" fill="url(#envPaper)"/>
+          <path d="M0 0 L362.5 250 L725 0 L725 519 Q725 525 719 525 L6 525 Q0 525 0 519 Z" fill="url(#envPaper)" filter="url(#throatShadow)"/>
           <path d="M0 0 L362.5 250 L362.5 525 L6 525 Q0 525 0 519 Z" fill="url(#shadeLeft)"/>
           <path d="M725 0 L362.5 250 L362.5 525 L719 525 Q725 525 725 519 Z" fill="url(#shadeRight)"/>
           <path d="M0 0 L362.5 250 L725 0" fill="none" stroke="rgba(60,50,30,0.16)" stroke-width="1"/>
@@ -746,8 +740,9 @@
             <path d="M0 0 L725 0 L392 290 Q362.5 316 333 290 Z" fill="url(#flapPaper)" filter="url(#flapShadow)"/>
             <path d="M0 0 L725 0 L392 290 Q362.5 316 333 290 Z" filter="url(#grain)"/>
           </svg>
+          <span class="seal-piece seal-upper" id="sealUpper"><span class="seal"><span class="seal-press"><span class="seal-mono"></span></span></span></span>
         </div>
-        <span class="seal" id="seal"><span class="seal-press"><span class="seal-mono"></span></span></span>
+        <span class="seal-piece seal-lower" id="sealLower"><span class="seal"><span class="seal-press"><span class="seal-mono"></span></span></span></span>
       </div>
     </div>
 
@@ -793,7 +788,7 @@
 
             <div class="fold closed" id="acceptParts">
               <div>
-                <p class="heading caps press">Please initial one entr&eacute;e per guest</p>
+                <p class="heading caps press">Please choose one entr&eacute;e per guest</p>
                 <div class="guests" id="guests"></div>
                 <button type="button" class="add-guest" id="addGuest">+ Add a guest</button>
 
@@ -909,6 +904,9 @@
       </filter>
       <filter id="foldShadow" x="-10%" y="-20%" width="120%" height="140%">
         <feDropShadow dx="0" dy="-2" stdDeviation="5" flood-color="#3c3018" flood-opacity="0.16"/>
+      </filter>
+      <filter id="throatShadow" x="-10%" y="-20%" width="120%" height="140%">
+        <feDropShadow dx="0" dy="-1.5" stdDeviation="5" flood-color="#1a1408" flood-opacity="0.34"/>
       </filter>
       <filter id="flapShadow" x="-10%" y="-10%" width="120%" height="135%">
         <feDropShadow dx="0" dy="5" stdDeviation="7" flood-color="#2a2010" flood-opacity="0.28"/>
@@ -1108,7 +1106,7 @@
         }
         for (var j = sparks.length - 1; j >= 0; j--) {
           var s = sparks[j];
-          s.x += s.vx; s.y += s.vy; s.vy += 0.018; s.vx *= 0.985; s.vy *= 0.985; s.life -= s.decay;
+          s.x += s.vx; s.y += s.vy; s.vy += s.g || 0.018; s.vx *= 0.985; s.vy *= 0.985; s.life -= s.decay;
           if (s.life <= 0) { sparks.splice(j, 1); continue; }
           ctx.globalAlpha = Math.min(1, s.life) * 0.9;
           ctx.fillStyle = s.c;
@@ -1140,6 +1138,19 @@
               c: Math.random() < 0.3 ? '#fff3d2' : '#e0c080'
             });
           }
+        },
+        // Crumbs of wax: heavier than dust, they hop from the crack and drop.
+        crumbs: function (x, y, n) {
+          if (reduceMotion) return;
+          var wax = ['#b9975a', '#8f6f38', '#d8b97b', '#a3823f'];
+          for (var i = 0; i < n; i++) {
+            var ang = -Math.PI * Math.random(), sp = 0.5 + Math.random() * 2.1;
+            sparks.push({
+              x: x + (Math.random() - 0.5) * 26, y: y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp * 0.8, g: 0.11,
+              r: 0.8 + Math.random() * 1.7, life: 0.9 + Math.random() * 0.5, decay: 0.013 + Math.random() * 0.012,
+              c: wax[i % wax.length]
+            });
+          }
         }
       };
     })();
@@ -1154,7 +1165,8 @@
     var envFront = document.getElementById('envFront');
     var flapOuter = document.getElementById('flapOuter');
     var flapInner = document.getElementById('flapInner');
-    var seal = document.getElementById('seal');
+    var sealLower = document.getElementById('sealLower');
+    var sealUpper = document.getElementById('sealUpper');
     var TILT = -1.2;
     var sealedAt = { s: 0.7, ty: 0, cy: 0, envH: 0 };
     var openerEl = document.getElementById('opener');
@@ -1242,24 +1254,43 @@
       var sink = Math.max(vh * 0.025, 22 - (sealedAt.cy - 1.5 * out));
       sink = Math.min(sink, Math.max(0, vh - 10 - (sealedAt.cy + sealedAt.envH / 2)));
 
-      // 1. The seal lifts away in a breath of gold
-      var sr = seal.getBoundingClientRect();
-      dust.burst(sr.left + sr.width / 2, sr.top + sr.height / 2, 46);
-      running.push(seal.animate([
-        { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
-        { transform: 'translate(-50%, -50%) scale(1.18)', opacity: 1, offset: 0.35 },
-        { transform: 'translate(-50%, -62%) scale(0.6)', opacity: 0 }
-      ], { duration: 520, easing: 'ease-in', fill: 'forwards' }));
+      // 1. The seal is pressed and snaps across the middle. The upper piece is stuck to the flap
+      //    and will lift away with it; the lower piece stays on the envelope.
+      var SNAP = 170, BREAK = 640;
+      var home = 'translate(-50%, -50%) ';
+      running.push(sealLower.animate([
+        { transform: home + 'scale(1)', offset: 0 },
+        { transform: home + 'scale(0.93)', offset: SNAP / BREAK, easing: 'cubic-bezier(0.2, 1.5, 0.4, 1)' },
+        { transform: 'translate(-50.6%, -46%) rotate(4deg) scale(1)', offset: 1 }
+      ], { duration: BREAK, fill: 'forwards' }));
+      running.push(sealUpper.animate([
+        { transform: home + 'scale(1)', offset: 0 },
+        { transform: home + 'scale(0.93)', offset: SNAP / BREAK, easing: 'cubic-bezier(0.2, 1.5, 0.4, 1)' },
+        { transform: 'translate(-49.4%, -52.5%) rotate(-2.5deg) scale(1)', offset: 1 }
+      ], { duration: BREAK, fill: 'forwards' }));
+      var lowerHalf = 'polygon(0 51%, 21% 58%, 38% 50%, 53% 57%, 69% 48%, 84% 55%, 100% 47%, 100% 100%, 0 100%)';
+      var whole = 'polygon(0 0, 0 0, 0 0, 50% 0, 100% 0, 100% 0, 100% 0, 100% 100%, 0 100%)';
+      running.push(sealLower.firstElementChild.animate([
+        { clipPath: whole, offset: 0 },
+        { clipPath: whole, offset: (SNAP - 12) / BREAK },
+        { clipPath: lowerHalf, offset: SNAP / BREAK },
+        { clipPath: lowerHalf, offset: 1 }
+      ], { duration: BREAK, fill: 'forwards' }));
+      var sr = sealLower.getBoundingClientRect();
+      setTimeout(function () {
+        dust.crumbs(sr.left + sr.width / 2, sr.top + sr.height * 0.52, 16);
+        dust.burst(sr.left + sr.width / 2, sr.top + sr.height / 2, 10);
+      }, SNAP);
 
-      // 2. The flap swings open: its outer face turns away, the liner turns up
-      var flapTiming = { duration: 1150, delay: 380, easing: 'cubic-bezier(0.55, 0, 0.25, 1)', fill: 'forwards' };
+      // 2. The flap swings open: its outer face turns away into shade, the liner turns up into the light
+      var flapTiming = { duration: 1150, delay: 420, easing: 'cubic-bezier(0.55, 0, 0.25, 1)', fill: 'forwards' };
       running.push(flapOuter.animate([
-        { transform: 'perspective(1500px) rotateX(0deg)' },
-        { transform: 'perspective(1500px) rotateX(180deg)' }
+        { transform: 'perspective(1500px) rotateX(0deg)', filter: 'brightness(1)' },
+        { transform: 'perspective(1500px) rotateX(180deg)', filter: 'brightness(0.8)' }
       ], flapTiming));
       running.push(flapInner.animate([
-        { transform: 'perspective(1500px) rotateX(-180deg)' },
-        { transform: 'perspective(1500px) rotateX(0deg)' }
+        { transform: 'perspective(1500px) rotateX(-180deg)', filter: 'brightness(0.72)' },
+        { transform: 'perspective(1500px) rotateX(0deg)', filter: 'brightness(1)' }
       ], flapTiming));
 
       // 3. The invitation slides out on its side, then turns upright as it comes forward to rest
@@ -1325,49 +1356,13 @@
       span.innerHTML = '<svg viewBox="0 0 30 24"><path d="M3 13 C6 15 8 18 10 21 C14 13 20 6 28 2"/></svg>';
       return span;
     }
-    function initialsMark(text) {
-      var span = document.createElement('span');
-      span.className = 'mark initials';
-      span.dataset.text = text;
-      span.style.setProperty('--lean', (-9 + Math.random() * 6).toFixed(1) + 'deg');
-      writeLetters(span, text, 0);
-      return span;
-    }
-    function writeLetters(span, letters, delay) {
-      letters.split('').forEach(function (ch, i) {
-        var letter = document.createElement('span');
-        letter.className = 'l';
-        letter.textContent = ch;
-        letter.style.animationDelay = (delay + i * 0.26).toFixed(2) + 's';
-        span.appendChild(letter);
-      });
-    }
-    function initialsOf(name) {
-      var words = (name || '').replace(/[^A-Za-zÀ-ÿ' -]/g, ' ').trim().split(/\s+/).filter(Boolean);
-      // Titles and suffixes are not part of anyone's initials.
-      while (words.length > 1 && /^(mr|mrs|ms|miss|mx|dr|rabbi|cantor)$/i.test(words[0])) words.shift();
-      while (words.length > 1 && /^(jr|sr|ii|iii|iv|esq|md|phd)$/i.test(words[words.length - 1])) words.pop();
-      if (!words.length) return '';
-      var first = words[0].charAt(0);
-      var last = words.length > 1 ? words[words.length - 1].charAt(0) : '';
-      return (first + last).toUpperCase();
-    }
-    // initialsOnly: an entrée is only ever initialled, never ticked. Until there is a name
-    // to take initials from, the blank stays empty.
-    function setMark(btn, on, initials, initialsOnly) {
+    function setMark(btn, on) {
       var blank = btn.querySelector('.blank');
       var old = blank.querySelector('.mark');
       btn.setAttribute('aria-checked', on ? 'true' : 'false');
-      if (on && initials && old && old.dataset.text === initials) return;   // already written
-      if (on && !initials && !initialsOnly && old && !old.dataset.text) return; // already ticked
-      if (on && initials && old && old.dataset.text && initials.indexOf(old.dataset.text) === 0) {
-        // the surname just arrived: the pen adds the second letter beside the first
-        writeLetters(old, initials.slice(old.dataset.text.length), 0.05);
-        old.dataset.text = initials;
-        return;
-      }
+      if (on && old) return;            // already ticked
       if (old) old.remove();
-      if (on && (initials || !initialsOnly)) blank.appendChild(initials ? initialsMark(initials) : checkMark());
+      if (on) blank.appendChild(checkMark());
     }
 
     /* ---------- Name line ---------- */
@@ -1386,24 +1381,27 @@
       var v = namesInput.value.trim();
       return /^(r|rs|s|iss|x)(\.|\s|$)/i.test(v) ? 'M' + v.charAt(0).toLowerCase() + v.slice(1) : v;
     }
-    // Who is on that line: "Mr. & Mrs. Jordan Smith" and "Jordan & Alex Smith" are two guests each.
+    // Who is on that line. Each guest gets a line; the name is filled in only when the line
+    // actually gives it. "Jordan & Alex Smith" is two known names; "Mr. & Mrs. Jordan Smith"
+    // is Jordan Smith and one more guest, whose line is left for them to write.
     var TITLE = /^(mr|mrs|ms|miss|mx|dr|rabbi|cantor)\.?$/i;
     function peopleFrom(text) {
       var parts = text.split(/\s*(?:&|\+|,|\band\b)\s*/i).map(function (part) {
-        var words = part.trim().split(/\s+/).filter(Boolean), titles = [];
-        while (words.length && TITLE.test(words[0])) titles.push(words.shift());
-        return { title: titles.join(' '), words: words };
-      }).filter(function (part) { return part.title || part.words.length; });
+        var words = part.trim().split(/\s+/).filter(Boolean), titled = false;
+        while (words.length && TITLE.test(words[0])) { words.shift(); titled = true; }
+        return { titled: titled, words: words };
+      }).filter(function (part) { return part.titled || part.words.length; });
       if (!parts.length) return [];
       var last = parts[parts.length - 1];
-      parts.forEach(function (part) {
-        if (part === last) return;
-        if (!part.words.length) part.words = last.words.slice();                         // "Mr. & Mrs. Jordan Smith"
-        else if (part.words.length === 1 && last.words.length > 1) part.words.push(last.words[last.words.length - 1]);   // "Jordan & Alex Smith"
-      });
-      return parts.filter(function (part) { return part.words.length; }).map(function (part) {
-        return (part.title ? part.title + ' ' : '') + part.words.join(' ');
-      }).slice(0, MAX_GUESTS);
+      var surname = last.words.length > 1 ? last.words[last.words.length - 1] : '';
+      var known = {};
+      return parts.map(function (part) {
+        if (part !== last && part.words.length === 1 && surname) part.words.push(surname);   // "Jordan & Alex Smith"
+        var name = part.words.join(' ');
+        if (/^guests?$/i.test(name) || known[name.toLowerCase()]) name = '';                  // "and Guest"
+        known[name.toLowerCase()] = true;
+        return name;
+      }).sort(function (x, y) { return (x ? 0 : 1) - (y ? 0 : 1); }).slice(0, MAX_GUESTS);
     }
 
     /* ---------- Accepts / regrets ---------- */
@@ -1454,7 +1452,7 @@
           if (row.dataset.from === 'line') row.setName(person);
         });
         slots.slice(Math.max(people.length, 1)).forEach(function (row) {
-          if (row.dataset.from === 'line') row.remove();
+          if (row.dataset.from === 'line' && !row.dataset.entree) row.remove();
         });
         if (!people.length && slots[0] && slots[0].dataset.from === 'line') slots[0].setName('');
       }
@@ -1482,45 +1480,19 @@
       buttons.forEach(function (btn) {
         btn.addEventListener('click', function () {
           row.dataset.entree = btn.dataset.entree;
-          var named = !!input.value.trim();
-          var written = initialsOf(input.value);
           buttons.forEach(function (b) {
             var on = b === btn;
-            // A name that gives no initials (another alphabet, say) gets a tick instead.
-            setMark(b, on, on ? written : '', !named);
+            setMark(b, on);
             b.classList.toggle('dim', !on);
           });
-          // No name yet: ask for it, and the initials write themselves once it is there.
-          if (!named && row.dataset.from === 'line' && !namesInput.value.trim()) {
-            // This guest's name comes from the line at the top: send them there.
-            namesInput.focus();
-            namesInput.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
-          } else {
-            row.classList.toggle('needs-name', !named);
-            if (!named) {
-              input.placeholder = 'guest’s name, to initial';
-              input.focus();
-            }
-          }
           clearNotice();
         });
       });
-      // keep the initials in step with the name
-      var reInitial = function () {
-        var chosen = row.querySelector('[aria-checked="true"]');
-        if (chosen) {
-          setMark(chosen, true, initialsOf(input.value), !input.value.trim());
-          row.classList.toggle('needs-name', !input.value.trim());
-        }
-      };
       row.setName = function (name) {
-        if (input.value === name) return;
         input.value = name;
-        reInitial();
       };
       input.addEventListener('input', function () {
         if (row.dataset.from === 'line') row.dataset.from = 'edited';   // the guest's own wording now
-        reInitial();
         clearNotice();
       });
       row.querySelector('.remove').addEventListener('click', function () {
@@ -1579,7 +1551,7 @@
             guestList.querySelectorAll('.guest input')[i].focus();
             return 'Please write a name for each guest.';
           }
-          if (!g.entree) return 'Please initial an entrée for ' + g.name + '.';
+          if (!g.entree) return 'Please choose an entrée for ' + g.name + '.';
         }
       }
       return '';
