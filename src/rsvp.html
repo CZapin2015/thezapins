@@ -1,0 +1,1455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Kindly Reply | Stephanie &amp; Corey</title>
+  <meta name="description" content="Reply online to the wedding of Stephanie Lynn and Corey Ethan, January 24, 2027 at Eau Palm Beach.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0a1220">
+  <meta property="og:title" content="Kindly Reply | Stephanie & Corey">
+  <meta property="og:description" content="If your reply card didn't make it into the mail, you may reply here.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://thezapins.com/rsvp">
+  <meta property="og:image" content="https://thezapins.com/images/og-image.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Cedarville+Cursive&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --night: #0a1220;
+      --night-2: #111c30;
+      --paper: #f7f3ea;
+      --paper-edge: #ebe5d7;
+      --ink: #1d2743;
+      --ink-soft: rgba(29, 39, 67, 0.62);
+      --pen: #23396f;
+      --gold: #c9a96e;
+      --gold-soft: rgba(201, 169, 110, 0.75);
+      --script: 'Pinyon Script', cursive;
+      --serif: 'EB Garamond', 'Cormorant Garamond', Georgia, serif;
+      --hand: 'Cedarville Cursive', cursive;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-text-size-adjust: 100%; background: #0a1220; scrollbar-color: rgba(201, 169, 110, 0.35) transparent; scrollbar-width: thin; }
+
+    body {
+      min-height: 100vh;
+      font-family: var(--serif);
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse 70% 55% at 50% 38%, rgba(201, 169, 110, 0.07), transparent 70%),
+        radial-gradient(ellipse 120% 90% at 50% 0%, var(--night-2), var(--night) 70%);
+      background-attachment: fixed;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ---------- Gold dust drifting over the table ---------- */
+    #dust {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* ---------- The envelope and the invitation inside it ---------- */
+    body.sealed { overflow: hidden; height: 100svh; }
+    .hero {
+      position: relative;
+      min-height: 100svh;
+      padding: 104px 20px 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    body.sealed .hero { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .monogram {
+      position: absolute;
+      top: 30px; left: 50%;
+      width: 58px; height: 46px;
+      margin-left: -29px;
+      background: var(--gold);
+      -webkit-mask: url(/monogram.svg) center / contain no-repeat;
+              mask: url(/monogram.svg) center / contain no-repeat;
+      opacity: 0.9;
+    }
+    .monogram:hover { opacity: 1; }
+
+    .packet {
+      --u: min(0.88vw, 4.6px);            /* 1% of the invitation's width */
+      position: relative;
+      width: calc(var(--u) * 100);
+      transition: opacity 1.3s ease, transform 1.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+    body.arriving .packet { opacity: 0; transform: translateY(34px); }
+
+    .layer {
+      position: absolute;
+      inset: 0;
+      transform-origin: 50% 0;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+    .layer.behind { z-index: 1; }
+    .layer.infront { z-index: 3; }
+    body.sealed .layer,
+    body.sealed .invitation {
+      transform: translateY(var(--ty, 0px)) scale(var(--s, 0.7)) rotate(-1.2deg) translateY(0);
+    }
+    body.open .layer { display: none; }
+
+    .env {
+      position: absolute;
+      left: -3%;
+      top: -2.143%;
+      width: 106%;
+      height: 104.286%;
+      overflow: visible;
+    }
+    .env-back { filter: drop-shadow(0 34px 38px rgba(0, 0, 0, 0.6)); }
+    .flap {
+      position: absolute;
+      left: -3%;
+      width: 106%;
+      height: 49.286%;
+      -webkit-backface-visibility: hidden;
+              backface-visibility: hidden;
+      will-change: transform;
+    }
+    .flap svg { display: block; width: 100%; height: 100%; overflow: visible; }
+    .flap-outer { top: -2.143%; transform-origin: 50% 0; transform: perspective(1500px) rotateX(0deg); }
+    .flap-inner { top: -51.429%; transform-origin: 50% 100%; transform: perspective(1500px) rotateX(-180deg); }
+
+    /* Wax seal, pressed with the monogram */
+    .seal {
+      position: absolute;
+      left: 50%;
+      top: 44.6%;
+      width: 20%;
+      aspect-ratio: 1;
+      transform: translate(-50%, -50%);
+      border-radius: 47% 53% 50% 50% / 53% 46% 54% 47%;
+      background: radial-gradient(circle at 33% 26%, #f3e0b4 0%, #d8b97b 26%, #b9975a 60%, #92733c 100%);
+      box-shadow:
+        0 7px 14px rgba(0, 0, 0, 0.38),
+        0 1px 2px rgba(0, 0, 0, 0.3),
+        inset 0 2px 3px rgba(255, 244, 214, 0.55),
+        inset 0 -4px 7px rgba(84, 58, 18, 0.5);
+      overflow: hidden;
+    }
+    .seal-press {
+      position: absolute;
+      inset: 13%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 40% 30%, #dcbe84, #ae8b4e 78%);
+      box-shadow:
+        inset 0 3px 6px rgba(78, 52, 12, 0.6),
+        inset 0 -2px 3px rgba(255, 240, 200, 0.5),
+        0 1px 1px rgba(255, 240, 200, 0.55);
+    }
+    .seal-mono {
+      position: absolute;
+      inset: 19%;
+      filter: drop-shadow(0 1px 0 rgba(255, 238, 196, 0.75));
+    }
+    .seal-mono::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(160deg, #8b6c36, #6a5024);
+      -webkit-mask: url(/monogram.svg) center / contain no-repeat;
+              mask: url(/monogram.svg) center / contain no-repeat;
+    }
+    .seal::after {
+      content: '';
+      position: absolute;
+      top: -20%; bottom: -20%;
+      left: -60%;
+      width: 40%;
+      background: linear-gradient(100deg, transparent, rgba(255, 250, 230, 0.55), transparent);
+      transform: skewX(-18deg);
+      animation: glint 4.2s ease-in-out 1.8s infinite;
+    }
+    @keyframes glint { 0%, 62% { left: -60%; } 100% { left: 130%; } }
+
+    /* The invitation itself */
+    .invitation {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      aspect-ratio: 5 / 7;
+      transform-origin: 50% 0;
+      will-change: transform;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: calc(var(--u) * 7) calc(var(--u) * 6) calc(var(--u) * 5);
+      background-color: var(--paper);
+      background-image:
+        radial-gradient(ellipse at 50% 40%, rgba(255, 255, 255, 0.55), transparent 70%),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .42 0 0 0 0 .36 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      box-shadow: 0 34px 70px -20px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+    }
+    .invitation p { line-height: 1.2; }
+    .invitation .caps { font-size: calc(var(--u) * 2.72); letter-spacing: 0.19em; font-weight: 600; }
+    .invitation .ital { font-style: italic; font-size: calc(var(--u) * 3.15); letter-spacing: 0.09em; margin-top: calc(var(--u) * 2.2); }
+    .invitation .script { font-family: var(--script); font-weight: 400; line-height: 1; }
+    .invitation .bh { position: absolute; top: calc(var(--u) * 3); right: calc(var(--u) * 4); font-size: calc(var(--u) * 2.9); font-family: 'Times New Roman', 'David', serif; }
+    .invitation .i-name { font-size: calc(var(--u) * 12.4); }
+    .invitation .i-bride { margin-top: calc(var(--u) * 7.4); }
+    .invitation .i-to { margin: calc(var(--u) * 3.2) 0 calc(var(--u) * 2.4); }
+    .invitation .i-son { margin-top: calc(var(--u) * 6.6); }
+    .invitation .i-parents { margin-top: calc(var(--u) * 2.4); }
+    .invitation .i-date { margin-top: calc(var(--u) * 6.4); }
+    .invitation .i-venue { font-size: calc(var(--u) * 9.4); margin-top: calc(var(--u) * 6.4); }
+    .invitation .i-city { margin-top: calc(var(--u) * 2.2); }
+    .invitation .i-attire { font-size: calc(var(--u) * 6.6); margin-top: calc(var(--u) * 6.6); }
+
+    /* Words beneath the sealed envelope */
+    .opener {
+      position: fixed;
+      left: 0; right: 0;
+      bottom: max(4.5svh, 22px);
+      z-index: 4;
+      text-align: center;
+      background: none;
+      border: 0;
+      color: var(--gold);
+      cursor: pointer;
+      transition: opacity 0.6s ease;
+    }
+    .opener .for {
+      display: block;
+      font-family: var(--script);
+      font-size: clamp(30px, 5.2svh, 44px);
+      line-height: 1.1;
+    }
+    .opener .tap {
+      display: block;
+      margin-top: 8px;
+      font-family: var(--serif);
+      font-size: 12px;
+      letter-spacing: 0.34em;
+      text-transform: uppercase;
+      color: rgba(232, 228, 220, 0.72);
+      animation: breathe 2.6s ease-in-out infinite;
+    }
+    @keyframes breathe { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+    body.arriving .opener, body.opening .opener, body.open .opener { opacity: 0; pointer-events: none; }
+
+    /* Everything that appears once the invitation is out */
+    .after { transition: opacity 1.2s ease, transform 1.2s ease; }
+    body.sealed .after { opacity: 0; visibility: hidden; transform: translateY(16px); }
+
+    .lede {
+      margin: 34px auto 0;
+      max-width: 30em;
+      text-align: center;
+      font-style: italic;
+      font-size: 18px;
+      line-height: 1.5;
+      color: rgba(232, 228, 220, 0.72);
+    }
+    .cue {
+      display: block;
+      margin: 18px auto 0;
+      text-align: center;
+      text-decoration: none;
+      color: var(--gold);
+      font-family: var(--script);
+      font-size: 40px;
+      line-height: 1;
+    }
+    .cue svg { display: block; margin: 8px auto 0; width: 22px; height: 12px; animation: nudge 2.2s ease-in-out infinite; }
+    @keyframes nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
+
+    /* ---------- The table of cards ---------- */
+    .table {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      gap: clamp(28px, 4vw, 56px);
+      padding: 56px 20px 72px;
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    /* Letterpress: ink sits slightly into the paper */
+    .press {
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65), 0 -0.5px 0 rgba(0, 0, 0, 0.08);
+    }
+
+    .caps {
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+    }
+
+    /* ---------- Reply card (the oval) ---------- */
+    .reply-wrap {
+      flex: 0 1 540px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .reply-card {
+      position: relative;
+      width: 100%;
+      max-width: 540px;
+      min-height: 760px;
+      padding: 150px 96px 150px;
+      text-align: center;
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 0.9s ease, transform 0.9s ease;
+    }
+    .reply-card.ready { opacity: 1; transform: none; }
+    .card-art {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .card-body { position: relative; z-index: 1; }
+
+    .favor {
+      font-size: 15px;
+      line-height: 1.75;
+      letter-spacing: 0.24em;
+    }
+    .by {
+      font-style: italic;
+      font-size: 18px;
+      letter-spacing: 0.04em;
+      margin-top: 2px;
+    }
+
+    /* M ____ name line */
+    .name-line {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      margin: 40px 0 6px;
+    }
+    .name-line .m {
+      font-family: var(--script);
+      font-size: 64px;
+      line-height: 0.8;
+      margin-right: 2px;
+      transform: translateY(6px);
+      transition: opacity 0.4s;
+    }
+    .name-line.filled .m { opacity: 0.18; }
+    .ink-line {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      border-bottom: 1.25px solid var(--ink);
+      background: transparent;
+      font-family: var(--hand);
+      font-size: 21px;
+      line-height: 1.5;
+      padding: 8px 4px 0;
+      color: var(--pen);
+      outline: none;
+      border-radius: 0;
+      -webkit-appearance: none;
+    }
+    .ink-line::placeholder {
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: 16px;
+      letter-spacing: 0.02em;
+      color: rgba(29, 39, 67, 0.36);
+    }
+    .ink-line:focus { border-bottom-color: var(--pen); box-shadow: 0 1.25px 0 var(--pen); }
+    .hint {
+      font-style: italic;
+      font-size: 14px;
+      color: var(--ink-soft);
+      text-align: left;
+      padding-left: 46px;
+    }
+
+    .heading {
+      font-size: 15px;
+      letter-spacing: 0.22em;
+      margin-top: 34px;
+    }
+
+    /* Blanks: "____ accepts". Click to mark them in pen. */
+    .choices {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px 30px;
+      margin-top: 14px;
+    }
+    .choice {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 8px;
+      background: none;
+      border: 0;
+      padding: 4px 2px;
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .choice .word { font-style: italic; font-size: 19px; line-height: 1; }
+    .choice .word.caps { font-style: normal; font-size: 14px; letter-spacing: 0.22em; }
+    .blank {
+      position: relative;
+      display: inline-block;
+      width: 52px;
+      height: 24px;
+      border-bottom: 1.25px solid var(--ink);
+      flex: none;
+    }
+    .choice:hover .blank, .choice:focus-visible .blank { border-bottom-color: var(--pen); }
+    .choice:focus-visible { outline: 1px dashed rgba(35, 57, 111, 0.45); outline-offset: 3px; }
+    .mark {
+      position: absolute;
+      left: 50%;
+      bottom: 1px;
+      transform: translateX(-50%) rotate(-5deg);
+      font-family: var(--hand);
+      font-size: 20px;
+      line-height: 1;
+      color: var(--pen);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .mark svg { display: block; width: 38px; height: 30px; overflow: visible; }
+    .mark path {
+      fill: none;
+      stroke: var(--pen);
+      stroke-width: 2.4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 60;
+      stroke-dashoffset: 60;
+      animation: draw 0.45s ease-out forwards;
+    }
+    .mark.initials { animation: write 0.45s ease-out; }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+    @keyframes write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+    .choice.dim { opacity: 0.55; }
+    .choice.dim:hover { opacity: 0.85; }
+
+    /* Accepting-only sections fold away on regrets */
+    .fold {
+      display: grid;
+      grid-template-rows: 1fr;
+      transition: grid-template-rows 0.55s ease, opacity 0.45s ease;
+    }
+    .fold > div { overflow: hidden; min-height: 0; }
+    .fold.closed { grid-template-rows: 0fr; opacity: 0; }
+
+    .guests { margin-top: 10px; }
+    .guest {
+      margin-top: 16px;
+      animation: appear 0.4s ease;
+    }
+    @keyframes appear { from { opacity: 0; transform: translateY(-4px); } }
+    .guest-name {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+    }
+    .guest-name .ink-line { font-size: 19px; text-align: center; }
+    .remove {
+      flex: none;
+      background: none;
+      border: 0;
+      font: inherit;
+      font-size: 20px;
+      line-height: 1;
+      padding: 4px 6px;
+      color: var(--ink-soft);
+      cursor: pointer;
+    }
+    .remove:hover { color: var(--ink); }
+    .guest .choices { gap: 8px 18px; margin-top: 8px; }
+    .add-guest {
+      margin-top: 16px;
+      background: none;
+      border: 0;
+      font: inherit;
+      font-size: 13px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      cursor: pointer;
+      padding: 6px 8px;
+    }
+    .add-guest:hover { color: var(--ink); }
+    .add-guest[hidden] { display: none; }
+
+    .events { margin-top: 30px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .events .choice { min-width: 230px; justify-content: flex-start; }
+    .events .when { font-style: italic; font-size: 14px; color: var(--ink-soft); margin-left: 4px; letter-spacing: 0.02em; }
+
+    .extras { margin-top: 34px; display: grid; gap: 12px; }
+    .extras .ink-line { font-size: 18px; text-align: center; }
+
+    .honey { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+    /* Thank-you state */
+    .thanks { display: none; padding-top: 30px; }
+    .reply-card.sent .card-body > :not(.thanks) { display: none; }
+    .reply-card.sent .thanks { display: block; animation: appear 0.8s ease; }
+    .thanks h2 {
+      font-family: var(--script);
+      font-weight: 400;
+      font-size: 72px;
+      line-height: 1;
+    }
+    .thanks p { font-style: italic; font-size: 20px; line-height: 1.5; margin-top: 18px; }
+    .thanks .summary { font-style: normal; font-size: 13px; letter-spacing: 0.2em; text-transform: uppercase; line-height: 2; margin-top: 26px; color: var(--ink-soft); }
+    .thanks .again {
+      display: inline-block;
+      margin-top: 30px;
+      background: none; border: 0;
+      font: inherit; font-size: 13px; letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--ink-soft); cursor: pointer;
+      border-bottom: 1px solid rgba(29, 39, 67, 0.25);
+      padding-bottom: 2px;
+    }
+    .thanks .again:hover { color: var(--ink); }
+    .sprig-ornament { display: block; margin: 26px auto 0; width: 64px; height: 54px; color: var(--ink); }
+
+    /* Below the card */
+    .send {
+      margin-top: 30px;
+      min-width: 240px;
+      padding: 17px 40px 16px;
+      border: 1px solid var(--gold-soft);
+      background: transparent;
+      color: var(--gold);
+      font-family: var(--serif);
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.3s, color 0.3s;
+    }
+    .send:hover:not(:disabled) { background: var(--gold); color: var(--night); }
+    .send:disabled { opacity: 0.6; cursor: default; }
+    .send[hidden] { display: none; }
+    .notice {
+      min-height: 1.6em;
+      margin-top: 14px;
+      max-width: 30em;
+      text-align: center;
+      font-style: italic;
+      font-size: 17px;
+      color: #e6b4a6;
+    }
+
+    /* ---------- Events card (the rectangle) ---------- */
+    .events-card {
+      flex: 0 0 380px;
+      position: relative;
+      margin-top: 70px;
+      padding: 26px;
+      background: var(--paper);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .42 0 0 0 0 .36 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      box-shadow: 0 30px 60px -18px rgba(0, 0, 0, 0.65), 0 2px 6px rgba(0, 0, 0, 0.35);
+      transform: rotate(1.2deg);
+      opacity: 0;
+      transition: opacity 1s ease 0.25s;
+    }
+    .events-card.ready { opacity: 1; }
+    .events-card .frame {
+      border: 2px solid var(--ink);
+      outline: 1px solid var(--ink);
+      outline-offset: -7px;
+      padding: 44px 24px 46px;
+      text-align: center;
+    }
+    .events-card .join {
+      font-family: var(--script);
+      font-size: 50px;
+      line-height: 1.05;
+    }
+    .events-card .caps { font-size: 13px; letter-spacing: 0.22em; }
+    .events-card .venue { margin-top: 12px; }
+    .events-card .event { margin-top: 30px; font-size: 16px; letter-spacing: 0.2em; font-weight: 600; }
+    .events-card .date { margin-top: 10px; }
+    .events-card .time { margin-top: 8px; font-style: italic; font-size: 16px; letter-spacing: 0.06em; }
+    .events-card .attire { font-family: var(--script); font-size: 36px; margin-top: 18px; line-height: 1; }
+    .events-card .sprig-ornament { margin: 30px auto 4px; }
+
+    .foot {
+      text-align: center;
+      padding: 0 20px 48px;
+      font-size: 13px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+    }
+    .foot a { color: rgba(201, 169, 110, 0.7); text-decoration: none; border-bottom: 1px solid rgba(201, 169, 110, 0.25); padding-bottom: 2px; }
+    .foot a:hover { color: var(--gold); }
+
+    @media (max-width: 960px) {
+      .table { flex-direction: column; align-items: center; }
+      .reply-wrap { flex: none; width: 100%; max-width: 540px; }
+      .events-card { flex: none; width: 100%; max-width: 380px; margin-top: 18px; }
+    }
+
+    @media (max-width: 560px) {
+      .table { padding-left: 12px; padding-right: 12px; }
+      .reply-card { padding: 112px 44px 150px; min-height: 0; }
+      .favor { font-size: 13px; letter-spacing: 0.2em; }
+      .by { font-size: 16px; }
+      .heading { font-size: 13px; letter-spacing: 0.18em; }
+      .name-line .m { font-size: 54px; }
+      .hint { padding-left: 38px; font-size: 13px; }
+      .choices { gap: 8px 20px; }
+      .guest .choices { gap: 6px 12px; }
+      .choice .word { font-size: 17px; }
+      .choice .word.caps { font-size: 12px; letter-spacing: 0.18em; }
+      .blank { width: 38px; }
+      .events .choice { min-width: 0; }
+      .thanks h2 { font-size: 60px; }
+      .events-card .frame { padding: 38px 16px 40px; }
+      .events-card .join { font-size: 44px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .mark path { stroke-dashoffset: 0; }
+    }
+  </style>
+</head>
+<body class="sealed arriving">
+
+  <canvas id="dust" aria-hidden="true"></canvas>
+
+  <header class="hero" id="hero">
+    <a class="monogram after" href="/" aria-label="thezapins.com home"></a>
+    <h1 class="honey">Stephanie &amp; Corey &mdash; kindly reply</h1>
+
+    <div class="packet" id="packet">
+      <!-- Behind the invitation: the inside of the envelope, and the opened flap -->
+      <div class="layer behind" id="envBehind" aria-hidden="true">
+        <svg class="env env-back" viewBox="0 0 530 730" preserveAspectRatio="none">
+          <rect width="530" height="730" rx="6" fill="url(#liner)"/>
+          <rect width="530" height="730" rx="6" fill="url(#linerShade)"/>
+        </svg>
+        <div class="flap flap-inner" id="flapInner">
+          <svg viewBox="0 0 530 345" preserveAspectRatio="none">
+            <path d="M0 345 L530 345 L291 16 Q265 -11 239 16 Z" fill="#efe9dc"/>
+            <path d="M40 345 L490 345 L283 60 Q265 38 247 60 Z" fill="url(#liner)"/>
+            <path d="M0 345 L530 345 L291 16 Q265 -11 239 16 Z" fill="url(#flapInnerShade)"/>
+          </svg>
+        </div>
+      </div>
+
+      <article class="invitation press" id="invitation" aria-label="Wedding invitation">
+        <span class="bh" lang="he" dir="rtl">&#x5D1;&#x5F4;&#x5D4;</span>
+        <p class="caps">Mr. and Mrs. Andrew Mosberg</p>
+        <p class="ital">request the pleasure of your company</p>
+        <p class="ital">at the marriage of their daughter</p>
+        <p class="script i-name i-bride">Stephanie Lynn</p>
+        <p class="caps i-to">to</p>
+        <p class="script i-name">Corey Ethan</p>
+        <p class="caps i-son">Son of</p>
+        <p class="caps i-parents">Mrs. Ayelet Israel &middot; Mr. Michael Zapin</p>
+        <p class="caps i-date">Sunday, the twenty-fourth of January</p>
+        <p class="ital">two thousand twenty-seven</p>
+        <p class="ital">at half after five o&rsquo;clock in the evening</p>
+        <p class="script i-venue">Eau Palm Beach</p>
+        <p class="caps i-city">Palm Beach, Florida</p>
+        <p class="script i-attire">Black Tie</p>
+      </article>
+
+      <!-- In front of the invitation: the pocket, the closed flap, the seal -->
+      <div class="layer infront" id="envFront" aria-hidden="true">
+        <svg class="env" viewBox="0 0 530 730" preserveAspectRatio="none">
+          <path d="M0 0 L265 318 L530 0 L530 724 Q530 730 524 730 L6 730 Q0 730 0 724 Z" fill="url(#envPaper)"/>
+          <path d="M0 0 L265 318 L265 730 L6 730 Q0 730 0 724 Z" fill="url(#shadeLeft)"/>
+          <path d="M530 0 L265 318 L265 730 L524 730 Q530 730 530 724 Z" fill="url(#shadeRight)"/>
+          <path d="M0 0 L265 318 L530 0" fill="none" stroke="rgba(60,50,30,0.16)" stroke-width="1"/>
+          <path d="M0 730 L236 404 Q265 366 294 404 L530 730 Z" fill="url(#envPaperLow)" filter="url(#foldShadow)"/>
+        </svg>
+        <div class="flap flap-outer" id="flapOuter">
+          <svg viewBox="0 0 530 345" preserveAspectRatio="none">
+            <path d="M0 0 L530 0 L291 329 Q265 356 239 329 Z" fill="url(#flapPaper)" filter="url(#flapShadow)"/>
+            <path d="M0 0 L530 0" stroke="rgba(60,50,30,0.14)" stroke-width="1"/>
+          </svg>
+        </div>
+        <span class="seal" id="seal"><span class="seal-press"><span class="seal-mono"></span></span></span>
+      </div>
+    </div>
+
+    <button type="button" class="opener" id="opener">
+      <span class="for">Stephanie &amp; Corey</span>
+      <span class="tap">Tap to open</span>
+    </button>
+
+    <p class="lede after">If your reply card didn&rsquo;t make it into the mail, you may reply here instead.</p>
+    <a class="cue after" href="#reply">Kindly reply
+      <svg viewBox="0 0 22 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1 L11 10 L21 1"/></svg>
+    </a>
+  </header>
+
+  <main class="table after" id="reply">
+    <div class="reply-wrap">
+      <form class="reply-card" id="replyCard" novalidate>
+        <svg class="card-art" id="cardArt" aria-hidden="true"></svg>
+
+        <div class="card-body">
+          <div class="press">
+            <p class="favor caps">The favor of a reply<br>is requested</p>
+            <p class="by">at your earliest convenience</p>
+          </div>
+
+          <div id="openParts">
+            <label class="name-line press" id="nameLine">
+              <span class="m" aria-hidden="true">M</span>
+              <input class="ink-line" id="names" name="names" type="text" autocomplete="name"
+                     placeholder="r. &amp; Mrs. Jordan Smith" aria-label="Your name or names, as on the invitation" maxlength="200">
+            </label>
+            <p class="hint press">your name(s), as on the envelope</p>
+
+            <p class="heading caps press">Wedding Reception</p>
+            <div class="choices press" role="radiogroup" aria-label="Wedding reception">
+              <button type="button" class="choice" data-attend="accepted" role="radio" aria-checked="false" aria-label="Accepts">
+                <span class="blank"></span><span class="word">accepts</span>
+              </button>
+              <button type="button" class="choice" data-attend="declined" role="radio" aria-checked="false" aria-label="Regrets">
+                <span class="blank"></span><span class="word">regrets</span>
+              </button>
+            </div>
+
+            <div class="fold closed" id="acceptParts">
+              <div>
+                <p class="heading caps press">Please initial one entr&eacute;e per guest</p>
+                <div class="guests" id="guests"></div>
+                <button type="button" class="add-guest" id="addGuest">+ Add a guest</button>
+
+                <div class="events press">
+                  <button type="button" class="choice" id="welcome" role="checkbox" aria-checked="false" aria-label="Welcome Party">
+                    <span class="blank"></span><span class="word caps">Welcome Party</span>
+                  </button>
+                  <button type="button" class="choice" id="breakfast" role="checkbox" aria-checked="false" aria-label="Breakfast">
+                    <span class="blank"></span><span class="word caps">Breakfast</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="extras">
+              <input class="ink-line" id="contact" name="contact" type="text" autocomplete="email"
+                     placeholder="email or phone (optional)" aria-label="Email or phone, optional" maxlength="200">
+              <input class="ink-line" id="notes" name="notes" type="text"
+                     placeholder="dietary needs, or a note for us (optional)" aria-label="Dietary needs or a note, optional" maxlength="1000">
+            </div>
+
+            <div class="honey" aria-hidden="true">
+              <label>Website <input type="text" id="website" name="website" tabindex="-1" autocomplete="off"></label>
+            </div>
+          </div>
+
+          <div class="thanks press" id="thanks" aria-live="polite">
+            <h2>Thank you</h2>
+            <p id="thanksLine"></p>
+            <p class="summary" id="thanksSummary"></p>
+            <svg class="sprig-ornament" viewBox="-8 -36 86 72" aria-hidden="true"><use href="#sprigSymbol" x="-6" y="-20" width="82" height="40" transform="rotate(-32 34 0)"/></svg>
+            <button type="button" class="again" id="again">Reply for another guest</button>
+          </div>
+        </div>
+      </form>
+
+      <button type="submit" form="replyCard" class="send" id="send">Send Reply</button>
+      <p class="notice" id="notice" role="alert"></p>
+    </div>
+
+    <aside class="events-card" id="eventsCard" aria-label="Wedding weekend events">
+      <div class="frame press">
+        <p class="join">Please join us</p>
+        <p class="caps venue">At the Eau Palm Beach</p>
+
+        <p class="event caps">Welcome Party</p>
+        <p class="caps date">Saturday, January 23rd</p>
+        <p class="time">7:30 pm</p>
+        <p class="attire">Palm Beach Chic</p>
+
+        <svg class="sprig-ornament" viewBox="-8 -36 86 72" aria-hidden="true"><use href="#sprigSymbol" x="-6" y="-20" width="82" height="40" transform="rotate(-32 34 0)"/></svg>
+
+        <p class="event caps">Breakfast</p>
+        <p class="caps date">Monday, January 25th</p>
+        <p class="time">9:00 am to 11:00 am</p>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="foot after"><a href="/">thezapins.com</a></footer>
+
+  <!-- One leafy sprig, drawn along +x. Reused for the wreath and ornaments. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="sprigSymbol" viewBox="-6 -20 82 40" overflow="visible">
+        <g id="sprigShape"></g>
+      </symbol>
+
+      <!-- Envelope liner: gold sprigs on navy -->
+      <pattern id="liner" width="96" height="96" patternUnits="userSpaceOnUse" patternTransform="rotate(-14)">
+        <rect width="96" height="96" fill="#15203a"/>
+        <g style="color:#c9a96e; --vein:#15203a" opacity="0.82">
+          <use href="#sprigSymbol" x="-6" y="-20" width="82" height="40" transform="translate(6 34) rotate(-24) scale(0.6)"/>
+          <use href="#sprigSymbol" x="-6" y="-20" width="82" height="40" transform="translate(90 66) rotate(156) scale(0.6)"/>
+          <use href="#sprigSymbol" x="-6" y="-20" width="82" height="40" transform="translate(54 4) rotate(70) scale(0.42)"/>
+          <use href="#sprigSymbol" x="-6" y="-20" width="82" height="40" transform="translate(42 92) rotate(-110) scale(0.42)"/>
+        </g>
+      </pattern>
+      <linearGradient id="linerShade" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#000" stop-opacity="0.38"/>
+        <stop offset="0.5" stop-color="#000" stop-opacity="0.12"/>
+      </linearGradient>
+      <linearGradient id="flapInnerShade" x1="0" y1="1" x2="0" y2="0">
+        <stop offset="0" stop-color="#000" stop-opacity="0.22"/>
+        <stop offset="0.35" stop-color="#000" stop-opacity="0"/>
+      </linearGradient>
+
+      <!-- Envelope paper -->
+      <linearGradient id="envPaper" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#f3eee2"/>
+        <stop offset="1" stop-color="#ece6d7"/>
+      </linearGradient>
+      <linearGradient id="envPaperLow" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#f8f4ea"/>
+        <stop offset="1" stop-color="#f0eadc"/>
+      </linearGradient>
+      <linearGradient id="flapPaper" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#f4efe3"/>
+        <stop offset="1" stop-color="#fbf8f0"/>
+      </linearGradient>
+      <linearGradient id="shadeLeft" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#5a4a28" stop-opacity="0.07"/>
+        <stop offset="1" stop-color="#5a4a28" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="shadeRight" x1="1" y1="0" x2="0" y2="0">
+        <stop offset="0" stop-color="#5a4a28" stop-opacity="0.09"/>
+        <stop offset="1" stop-color="#5a4a28" stop-opacity="0.015"/>
+      </linearGradient>
+      <filter id="foldShadow" x="-10%" y="-20%" width="120%" height="140%">
+        <feDropShadow dx="0" dy="-2" stdDeviation="5" flood-color="#3c3018" flood-opacity="0.16"/>
+      </filter>
+      <filter id="flapShadow" x="-10%" y="-10%" width="120%" height="135%">
+        <feDropShadow dx="0" dy="5" stdDeviation="7" flood-color="#2a2010" flood-opacity="0.28"/>
+      </filter>
+    </defs>
+  </svg>
+
+  <script>
+  (function () {
+    'use strict';
+
+    var INK = '#1d2743';
+    var PAPER = '#f7f3ea';
+    var NS = 'http://www.w3.org/2000/svg';
+    var ENTREES = ['beef', 'fish', 'vegetarian'];
+    var MAX_GUESTS = 10;
+
+    function el(tag, attrs) {
+      var n = document.createElementNS(NS, tag);
+      for (var k in attrs) n.setAttribute(k, attrs[k]);
+      return n;
+    }
+
+    /* ---------- The sprig: a curved stem with alternating leaves ---------- */
+    // A broad, round-tipped leaf (like the card's), lying along +x.
+    function leafPath(len, wid) {
+      return 'M0 0 C' + (len * 0.12) + ' ' + (-wid * 1.05) + ' ' + (len * 0.78) + ' ' + (-wid * 1.25) + ' ' + len + ' ' + (-wid * 0.1) +
+             ' C' + (len * 0.86) + ' ' + (wid * 1.0) + ' ' + (len * 0.25) + ' ' + (wid * 1.0) + ' 0 0Z';
+    }
+    function buildSprig(g) {
+      // stem: gentle curve from (0,0) to (68,-3)
+      var VEIN = 'stroke: var(--vein, ' + PAPER + ')';
+      var FLECK = 'fill: var(--vein, ' + PAPER + ')';
+      g.appendChild(el('path', { d: 'M-2 1 Q34 4 66 -3', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round' }));
+      var leaves = [
+        { t: 0.06, side: 1, len: 15, wid: 5.6, ang: 62 },
+        { t: 0.16, side: -1, len: 19, wid: 7, ang: 54 },
+        { t: 0.30, side: 1, len: 19.5, wid: 7.2, ang: 50 },
+        { t: 0.44, side: -1, len: 18.5, wid: 7, ang: 48 },
+        { t: 0.57, side: 1, len: 17.5, wid: 6.6, ang: 46 },
+        { t: 0.70, side: -1, len: 15.5, wid: 6, ang: 44 },
+        { t: 0.82, side: 1, len: 13.5, wid: 5.4, ang: 42 }
+      ];
+      leaves.forEach(function (l) {
+        var x = 68 * l.t;
+        var y = 2 * (1 - l.t) * l.t * 4 + l.t * l.t * -3; // point on the stem's curve
+        var leaf = el('g', { transform: 'translate(' + x.toFixed(2) + ' ' + y.toFixed(2) + ') rotate(' + (l.side * -l.ang) + ')' });
+        leaf.appendChild(el('path', { d: leafPath(l.len, l.wid / 2 + 0.8), fill: 'currentColor' }));
+        // pale vein and a fleck, the way letterpress leaves catch the paper
+        leaf.appendChild(el('path', { d: 'M3 0.2 Q' + (l.len * 0.45) + ' -0.6 ' + (l.len * 0.74) + ' -0.4', fill: 'none', style: VEIN, 'stroke-width': 0.75, 'stroke-linecap': 'round', opacity: 0.8 }));
+        leaf.appendChild(el('circle', { cx: l.len * 0.55, cy: -l.wid * 0.32, r: 0.55, style: FLECK, opacity: 0.7 }));
+        g.appendChild(leaf);
+      });
+      // terminal leaf at the tip
+      var tip = el('g', { transform: 'translate(65 -3) rotate(-10)' });
+      tip.appendChild(el('path', { d: leafPath(16, 4.4), fill: 'currentColor' }));
+      tip.appendChild(el('path', { d: 'M3 0 Q8 -0.5 12 -0.3', fill: 'none', style: VEIN, 'stroke-width': 0.75, 'stroke-linecap': 'round', opacity: 0.8 }));
+      g.appendChild(tip);
+    }
+    buildSprig(document.getElementById('sprigShape'));
+
+    /* ---------- The oval card: paper + a wreath of sprigs ---------- */
+    var card = document.getElementById('replyCard');
+    var art = document.getElementById('cardArt');
+
+    // A superellipse: n = 2 is a true oval; a little higher on narrow
+    // screens keeps the sides straighter so the form has room.
+    function shapePoint(a, b, n, t) {
+      var c = Math.cos(t), s = Math.sin(t);
+      return [
+        a * Math.sign(c) * Math.pow(Math.abs(c), 2 / n),
+        b * Math.sign(s) * Math.pow(Math.abs(s), 2 / n)
+      ];
+    }
+
+    function drawCard() {
+      var w = card.offsetWidth, h = card.offsetHeight;
+      if (!w || !h) return;
+      var narrow = w < 470;
+      var n = narrow ? 2.5 : 2.08;
+      var a = w / 2, b = h / 2, cx = w / 2, cy = h / 2;
+      art.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+      while (art.firstChild) art.removeChild(art.firstChild);
+
+      var pts = [];
+      for (var i = 0; i < 240; i++) {
+        var p = shapePoint(a - 1, b - 1, n, (i / 240) * Math.PI * 2);
+        pts.push((cx + p[0]).toFixed(1) + ' ' + (cy + p[1]).toFixed(1));
+      }
+      var outline = 'M' + pts.join(' L') + 'Z';
+
+      var defs = el('defs', {});
+      var clip = el('clipPath', { id: 'ovalClip' });
+      clip.appendChild(el('path', { d: outline }));
+      defs.appendChild(clip);
+      var noise = el('filter', { id: 'paperNoise', x: '0', y: '0', width: '100%', height: '100%' });
+      noise.appendChild(el('feTurbulence', { type: 'fractalNoise', baseFrequency: '0.85', numOctaves: '2', stitchTiles: 'stitch', result: 't' }));
+      noise.appendChild(el('feColorMatrix', { in: 't', values: '0 0 0 0 .45  0 0 0 0 .42  0 0 0 0 .36  0 0 0 .08 0' }));
+      defs.appendChild(noise);
+      var shade = el('radialGradient', { id: 'paperShade', cx: '50%', cy: '42%', r: '62%' });
+      shade.appendChild(el('stop', { offset: '0%', 'stop-color': '#fbf8f1' }));
+      shade.appendChild(el('stop', { offset: '78%', 'stop-color': PAPER }));
+      shade.appendChild(el('stop', { offset: '100%', 'stop-color': '#ece6d8' }));
+      defs.appendChild(shade);
+      var lift = el('filter', { id: 'lift', x: '-10%', y: '-10%', width: '120%', height: '125%' });
+      lift.appendChild(el('feDropShadow', { dx: '0', dy: '22', stdDeviation: '22', 'flood-color': '#000', 'flood-opacity': '0.55' }));
+      defs.appendChild(lift);
+      art.appendChild(defs);
+
+      art.appendChild(el('path', { d: outline, fill: 'url(#paperShade)', filter: 'url(#lift)' }));
+      art.appendChild(el('rect', { width: w, height: h, filter: 'url(#paperNoise)', 'clip-path': 'url(#ovalClip)' }));
+
+      // Wreath: sprigs follow the edge, gathered at top and bottom like the card.
+      var wreath = el('g', { 'clip-path': 'url(#ovalClip)', style: 'color:' + INK });
+      var scale = narrow ? 0.78 : Math.max(0.8, Math.min(1.5, w / 370));
+      var inset = (narrow ? 15 : 26) * scale;
+      var count = Math.max(12, Math.round((Math.PI * (a + b)) / (92 * scale)));
+      for (var k = 0; k < count; k++) {
+        var t = (k / count) * Math.PI * 2 + 0.11 * Math.sin(k * 2.3);
+        var q = shapePoint(a - inset, b - inset, n, t);
+        var q2 = shapePoint(a - inset, b - inset, n, t + 0.01);
+        var tangent = Math.atan2(q2[1] - q[1], q2[0] - q[0]) * 180 / Math.PI;
+        var dir = k % 2 ? 180 : 0;                       // alternate directions
+        var lean = narrow ? 0.35 + 0.65 * Math.abs(Math.sin(t)) : 1;   // on phones, sprigs hug the long sides
+        var tilt = ((k % 2 ? 1 : -1) * 16 + 8 * Math.sin(k * 1.7)) * lean; // lean in a touch, unevenly
+        var sc = scale * (0.92 + 0.16 * ((k * 37) % 7) / 7);
+        var u = el('use', {
+          href: '#sprigSymbol', x: -6, y: -20, width: 82, height: 40,
+          transform: 'translate(' + (cx + q[0]).toFixed(1) + ' ' + (cy + q[1]).toFixed(1) + ') rotate(' + (tangent + dir + tilt).toFixed(1) + ') scale(' + sc.toFixed(3) + ') translate(-30 0)'
+        });
+        wreath.appendChild(u);
+      }
+      art.appendChild(wreath);
+    }
+
+    var drawQueued = false;
+    function queueDraw() {
+      if (drawQueued) return;
+      drawQueued = true;
+      requestAnimationFrame(function () { drawQueued = false; drawCard(); });
+    }
+    if ('ResizeObserver' in window) new ResizeObserver(queueDraw).observe(card);
+    else window.addEventListener('resize', queueDraw);
+    drawCard();
+    var reveal = function () {
+      card.classList.add('ready');
+      document.getElementById('eventsCard').classList.add('ready');
+    };
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { queueDraw(); reveal(); });
+    setTimeout(reveal, 900);
+
+    /* ---------- Gold dust ---------- */
+    var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var dust = (function () {
+      var canvas = document.getElementById('dust');
+      var ctx = canvas.getContext('2d');
+      var motes = [], sparks = [], w = 0, h = 0, dpr = 1, running = false;
+      function size() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        w = window.innerWidth; h = window.innerHeight;
+        canvas.width = w * dpr; canvas.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      function mote() {
+        return {
+          x: Math.random() * w, y: Math.random() * h,
+          r: 0.4 + Math.random() * 1.3,
+          vx: (Math.random() - 0.5) * 0.12, vy: -(0.04 + Math.random() * 0.16),
+          a: 0.15 + Math.random() * 0.45, tw: Math.random() * Math.PI * 2, ts: 0.008 + Math.random() * 0.02
+        };
+      }
+      function frame() {
+        if (!running) return;
+        ctx.clearRect(0, 0, w, h);
+        for (var i = 0; i < motes.length; i++) {
+          var m = motes[i];
+          m.x += m.vx; m.y += m.vy; m.tw += m.ts;
+          if (m.y < -4) { m.y = h + 4; m.x = Math.random() * w; }
+          if (m.x < -4) m.x = w + 4; else if (m.x > w + 4) m.x = -4;
+          ctx.globalAlpha = m.a * (0.55 + 0.45 * Math.sin(m.tw));
+          ctx.fillStyle = '#e3c88f';
+          ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, 6.283); ctx.fill();
+        }
+        for (var j = sparks.length - 1; j >= 0; j--) {
+          var s = sparks[j];
+          s.x += s.vx; s.y += s.vy; s.vy += 0.018; s.vx *= 0.985; s.vy *= 0.985; s.life -= s.decay;
+          if (s.life <= 0) { sparks.splice(j, 1); continue; }
+          ctx.globalAlpha = Math.min(1, s.life) * 0.9;
+          ctx.fillStyle = s.c;
+          ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        requestAnimationFrame(frame);
+      }
+      function start() {
+        if (reduceMotion || running) return;
+        size();
+        var n = Math.round(Math.min(70, (w * h) / 16000));
+        motes = []; for (var i = 0; i < n; i++) motes.push(mote());
+        running = true; requestAnimationFrame(frame);
+      }
+      window.addEventListener('resize', function () { if (running) size(); });
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) running = false; else if (!reduceMotion && motes.length && !running) { running = true; requestAnimationFrame(frame); }
+      });
+      return {
+        start: start,
+        burst: function (x, y, n) {
+          if (reduceMotion) return;
+          for (var i = 0; i < n; i++) {
+            var ang = Math.random() * 6.283, sp = 0.6 + Math.random() * 3.4;
+            sparks.push({
+              x: x, y: y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 0.8,
+              r: 0.6 + Math.random() * 1.8, life: 1 + Math.random() * 0.6, decay: 0.008 + Math.random() * 0.012,
+              c: Math.random() < 0.3 ? '#fff3d2' : '#e0c080'
+            });
+          }
+        }
+      };
+    })();
+    dust.start();
+
+    /* ---------- The envelope ---------- */
+    var body = document.body;
+    var hero = document.getElementById('hero');
+    var packet = document.getElementById('packet');
+    var invitation = document.getElementById('invitation');
+    var envBehind = document.getElementById('envBehind');
+    var envFront = document.getElementById('envFront');
+    var flapOuter = document.getElementById('flapOuter');
+    var flapInner = document.getElementById('flapInner');
+    var seal = document.getElementById('seal');
+    var TILT = -1.2;
+    var sealedAt = { s: 0.7, ty: 0 };
+    var running = [];
+
+    function pose(ty, s, rot, lift) {
+      return 'translateY(' + ty.toFixed(1) + 'px) scale(' + s.toFixed(4) + ') rotate(' + rot + 'deg) translateY(' + lift.toFixed(1) + 'px)';
+    }
+
+    // Size and centre the sealed envelope for this screen.
+    function placeEnvelope() {
+      if (!body.classList.contains('sealed')) return;
+      var W = packet.offsetWidth, H = W * 1.4;
+      var vh = window.innerHeight, vw = window.innerWidth;
+      var s = Math.min(0.54 * vh / (H * 1.043), 0.84 * vw / (W * 1.06), 1);
+      var envH = H * 1.043 * s;
+      var top = (vh - envH) / 2 + vh * 0.045;
+      var ty = top - (hero.offsetTop + packet.offsetTop) + (15 / 700) * H * s;
+      sealedAt = { s: s, ty: ty };
+      packet.style.setProperty('--s', s.toFixed(4));
+      packet.style.setProperty('--ty', ty.toFixed(1) + 'px');
+    }
+
+    function finishOpen() {
+      running.forEach(function (a) { try { a.cancel(); } catch (err) {} });
+      running = [];
+      body.classList.remove('sealed', 'opening', 'arriving');
+      body.classList.add('open');
+      window.scrollTo(0, 0);
+      queueDraw();
+    }
+
+    function openEnvelope() {
+      if (body.classList.contains('open')) return;
+      if (body.classList.contains('opening')) { finishOpen(); return; }   // second tap skips ahead
+      if (reduceMotion || !invitation.animate) { finishOpen(); return; }
+      body.classList.add('opening');
+
+      var s = sealedAt.s, ty = sealedAt.ty;
+      var H = packet.offsetWidth * 1.4;
+      var TOTAL = 4300;
+      var at = function (ms) { return ms / TOTAL; };
+
+      // 1. The seal lifts away in a breath of gold
+      var sr = seal.getBoundingClientRect();
+      dust.burst(sr.left + sr.width / 2, sr.top + sr.height / 2, 46);
+      running.push(seal.animate([
+        { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 },
+        { transform: 'translate(-50%, -50%) scale(1.18)', opacity: 1, offset: 0.35 },
+        { transform: 'translate(-50%, -62%) scale(0.6)', opacity: 0 }
+      ], { duration: 520, easing: 'ease-in', fill: 'forwards' }));
+
+      // 2. The flap swings open: its outer face turns away, the liner turns up
+      var flapTiming = { duration: 1150, delay: 380, easing: 'cubic-bezier(0.55, 0, 0.25, 1)', fill: 'forwards' };
+      running.push(flapOuter.animate([
+        { transform: 'perspective(1500px) rotateX(0deg)' },
+        { transform: 'perspective(1500px) rotateX(180deg)' }
+      ], flapTiming));
+      running.push(flapInner.animate([
+        { transform: 'perspective(1500px) rotateX(-180deg)' },
+        { transform: 'perspective(1500px) rotateX(0deg)' }
+      ], flapTiming));
+
+      // 3. The invitation rises out, then comes forward to rest
+      var settle = invitation.animate([
+        { transform: pose(ty, s, TILT, 0), offset: 0 },
+        { transform: pose(ty, s, TILT, 0), offset: at(1400), easing: 'cubic-bezier(0.45, 0, 0.2, 1)' },
+        { transform: pose(ty, s, TILT, -0.54 * H), offset: at(2550), easing: 'cubic-bezier(0.5, 0, 0.15, 1)' },
+        { transform: pose(0, 1, 0, 0), offset: 1 }
+      ], { duration: TOTAL, fill: 'forwards' });
+      running.push(settle);
+
+      // 4. The envelope falls away beneath it
+      [envBehind, envFront].forEach(function (layer) {
+        running.push(layer.animate([
+          { transform: pose(ty, s, TILT, 0), opacity: 1, offset: 0 },
+          { transform: pose(ty, s, TILT, 0), opacity: 1, offset: at(2500), easing: 'cubic-bezier(0.55, 0, 0.85, 0.45)' },
+          { transform: pose(ty + window.innerHeight * 1.05, s * 0.96, 6, 0), opacity: 1, offset: at(3550) },
+          { transform: pose(ty + window.innerHeight * 1.05, s * 0.96, 6, 0), opacity: 0, offset: 1 }
+        ], { duration: TOTAL, fill: 'forwards' }));
+      });
+
+      settle.onfinish = finishOpen;
+    }
+
+    hero.addEventListener('click', function (e) {
+      if (body.classList.contains('open')) return;
+      e.preventDefault();
+      openEnvelope();
+    });
+
+    document.querySelector('.cue').addEventListener('click', function (e) {
+      e.preventDefault();
+      document.getElementById('reply').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    });
+
+    // Guests who already replied on this device, or who prefer no motion, skip the envelope.
+    var alreadyReplied = false;
+    try { alreadyReplied = !!localStorage.getItem('zapins-rsvp'); } catch (err) {}
+    if (alreadyReplied || reduceMotion) {
+      finishOpen();
+    } else {
+      placeEnvelope();
+      window.addEventListener('resize', placeEnvelope);
+      var arrive = function () { placeEnvelope(); body.classList.remove('arriving'); };
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { requestAnimationFrame(arrive); });
+      setTimeout(arrive, 1200);
+    }
+
+    /* ---------- Pen marks ---------- */
+    function checkMark() {
+      var span = document.createElement('span');
+      span.className = 'mark';
+      span.innerHTML = '<svg viewBox="0 0 30 24"><path d="M3 13 C6 15 8 18 10 21 C14 13 20 6 28 2"/></svg>';
+      return span;
+    }
+    function initialsMark(text) {
+      var span = document.createElement('span');
+      span.className = 'mark initials';
+      span.textContent = text;
+      return span;
+    }
+    function initialsOf(name) {
+      var words = (name || '').replace(/[^A-Za-zÀ-ÿ' -]/g, ' ').trim().split(/\s+/).filter(Boolean);
+      if (!words.length) return '';
+      var first = words[0].charAt(0);
+      var last = words.length > 1 ? words[words.length - 1].charAt(0) : '';
+      return (first + last).toUpperCase();
+    }
+    function setMark(btn, on, initials) {
+      var blank = btn.querySelector('.blank');
+      var old = blank.querySelector('.mark');
+      if (old) old.remove();
+      btn.setAttribute('aria-checked', on ? 'true' : 'false');
+      if (on) blank.appendChild(initials ? initialsMark(initials) : checkMark());
+    }
+
+    /* ---------- Name line ---------- */
+    var namesInput = document.getElementById('names');
+    var nameLine = document.getElementById('nameLine');
+    namesInput.addEventListener('input', function () {
+      nameLine.classList.toggle('filled', namesInput.value.trim().length > 0);
+      clearNotice();
+    });
+
+    /* ---------- Accepts / regrets ---------- */
+    var attending = null;
+    var attendButtons = card.querySelectorAll('[data-attend]');
+    var acceptParts = document.getElementById('acceptParts');
+    attendButtons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        attending = btn.dataset.attend;
+        attendButtons.forEach(function (b) {
+          var on = b === btn;
+          setMark(b, on);
+          b.classList.toggle('dim', !on);
+        });
+        acceptParts.classList.toggle('closed', attending !== 'accepted');
+        if (attending === 'accepted' && guestList.children.length === 0) {
+          var pair = /(&|\band\b|\+)/i.test(namesInput.value);
+          addGuest(true);
+          if (pair) addGuest(false);
+        }
+        clearNotice();
+      });
+    });
+
+    /* ---------- Guests and entrées ---------- */
+    var guestList = document.getElementById('guests');
+    var addGuestBtn = document.getElementById('addGuest');
+
+    function refreshGuests() {
+      var rows = guestList.querySelectorAll('.guest');
+      rows.forEach(function (row, i) {
+        row.querySelector('.remove').style.visibility = rows.length > 1 ? 'visible' : 'hidden';
+        row.querySelector('.ink-line').setAttribute('aria-label', 'Guest ' + (i + 1) + ' name');
+      });
+      addGuestBtn.hidden = rows.length >= MAX_GUESTS;
+    }
+
+    function addGuest(focus) {
+      var row = document.createElement('div');
+      row.className = 'guest';
+      row.innerHTML =
+        '<div class="guest-name press">' +
+          '<input class="ink-line" type="text" placeholder="guest’s full name" maxlength="120">' +
+          '<button type="button" class="remove" aria-label="Remove this guest">&times;</button>' +
+        '</div>' +
+        '<div class="choices press" role="radiogroup" aria-label="Entrée">' +
+          ENTREES.map(function (e) {
+            return '<button type="button" class="choice" role="radio" aria-checked="false" aria-label="' + e + '" data-entree="' + e + '">' +
+                   '<span class="blank"></span><span class="word">' + e + '</span></button>';
+          }).join('') +
+        '</div>';
+      var input = row.querySelector('input');
+      var buttons = row.querySelectorAll('[data-entree]');
+      buttons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          row.dataset.entree = btn.dataset.entree;
+          buttons.forEach(function (b) {
+            var on = b === btn;
+            setMark(b, on, on ? initialsOf(input.value) : '');
+            b.classList.toggle('dim', !on);
+          });
+          clearNotice();
+        });
+      });
+      input.addEventListener('input', function () {
+        // keep the initials in step with the name
+        var chosen = row.querySelector('[aria-checked="true"]');
+        if (chosen) setMark(chosen, true, initialsOf(input.value));
+        clearNotice();
+      });
+      row.querySelector('.remove').addEventListener('click', function () {
+        row.remove();
+        refreshGuests();
+      });
+      guestList.appendChild(row);
+      refreshGuests();
+      if (focus && window.matchMedia('(hover: hover)').matches) setTimeout(function () { input.focus(); }, 350);
+    }
+    addGuestBtn.addEventListener('click', function () { addGuest(true); });
+
+    /* ---------- Events ---------- */
+    ['welcome', 'breakfast'].forEach(function (id) {
+      var btn = document.getElementById(id);
+      btn.addEventListener('click', function () {
+        setMark(btn, btn.getAttribute('aria-checked') !== 'true');
+      });
+    });
+
+    /* ---------- Sending ---------- */
+    var sendBtn = document.getElementById('send');
+    var notice = document.getElementById('notice');
+    function say(msg) { notice.textContent = msg; }
+    function clearNotice() { notice.textContent = ''; }
+
+    function collect() {
+      var guests = [];
+      guestList.querySelectorAll('.guest').forEach(function (row) {
+        guests.push({ name: row.querySelector('input').value.trim(), entree: row.dataset.entree || '' });
+      });
+      return {
+        names: namesInput.value.trim(),
+        attending: attending,
+        guests: attending === 'accepted' ? guests : [],
+        welcome_party: attending === 'accepted' && document.getElementById('welcome').getAttribute('aria-checked') === 'true',
+        breakfast: attending === 'accepted' && document.getElementById('breakfast').getAttribute('aria-checked') === 'true',
+        contact: document.getElementById('contact').value.trim(),
+        notes: document.getElementById('notes').value.trim(),
+        website: document.getElementById('website').value
+      };
+    }
+
+    function check(data) {
+      if (!data.names) { namesInput.focus(); return 'Please write your name on the line.'; }
+      if (!data.attending) return 'Please mark accepts or regrets.';
+      if (data.attending === 'accepted') {
+        if (!data.guests.length) return 'Please add each guest who will attend.';
+        for (var i = 0; i < data.guests.length; i++) {
+          var g = data.guests[i];
+          if (!g.name) {
+            guestList.querySelectorAll('.guest input')[i].focus();
+            return 'Please write a name for each guest.';
+          }
+          if (!g.entree) return 'Please initial an entrée for ' + g.name + '.';
+        }
+      }
+      return '';
+    }
+
+    card.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var data = collect();
+      var problem = check(data);
+      if (problem) { say(problem); return; }
+
+      sendBtn.disabled = true;
+      sendBtn.textContent = 'Sending…';
+      clearNotice();
+
+      fetch('/api/rsvp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      })
+        .then(function (res) {
+          return res.json().catch(function () { return {}; }).then(function (body) { return { ok: res.ok, body: body }; });
+        })
+        .then(function (r) {
+          if (!r.ok) throw new Error(r.body.error || 'Something went wrong. Please try again.');
+          showThanks(data);
+          if (data.attending === 'accepted') dust.burst(window.innerWidth / 2, window.innerHeight * 0.42, 70);
+          try { localStorage.setItem('zapins-rsvp', JSON.stringify({ names: data.names, attending: data.attending, at: Date.now() })); } catch (err) {}
+        })
+        .catch(function (err) {
+          say(err.message === 'Failed to fetch' ? 'We couldn’t reach the site. Please check your connection and try again.' : err.message);
+        })
+        .then(function () {
+          sendBtn.disabled = false;
+          sendBtn.textContent = 'Send Reply';
+        });
+    });
+
+    function showThanks(data) {
+      var line = document.getElementById('thanksLine');
+      var summary = document.getElementById('thanksSummary');
+      if (data.attending === 'accepted') {
+        line.textContent = 'We can’t wait to celebrate with you, ' + data.names + '.';
+        var parts = [data.guests.length + (data.guests.length === 1 ? ' guest' : ' guests')];
+        ENTREES.forEach(function (e) {
+          var c = data.guests.filter(function (g) { return g.entree === e; }).length;
+          if (c) parts.push(c + ' ' + e);
+        });
+        var extra = [];
+        if (data.welcome_party) extra.push('Welcome party');
+        if (data.breakfast) extra.push('Breakfast');
+        summary.innerHTML = '';
+        summary.appendChild(document.createTextNode(parts.join(' · ')));
+        if (extra.length) {
+          summary.appendChild(document.createElement('br'));
+          summary.appendChild(document.createTextNode(extra.join(' · ')));
+        }
+      } else {
+        line.textContent = 'You will be dearly missed, ' + data.names + '. Thank you for letting us know.';
+        summary.textContent = '';
+      }
+      card.classList.add('sent');
+      sendBtn.hidden = true;
+      window.scrollTo({ top: Math.max(0, card.getBoundingClientRect().top + window.scrollY - 40), behavior: 'smooth' });
+    }
+
+    document.getElementById('again').addEventListener('click', function () {
+      card.reset();
+      card.classList.remove('sent');
+      sendBtn.hidden = false;
+      attending = null;
+      guestList.innerHTML = '';
+      refreshGuests();
+      card.querySelectorAll('.choice').forEach(function (b) { setMark(b, false); b.classList.remove('dim'); });
+      acceptParts.classList.add('closed');
+      nameLine.classList.remove('filled');
+      clearNotice();
+      try { localStorage.removeItem('zapins-rsvp'); } catch (err) {}
+    });
+
+    // Already replied from this device? Say so, with a way to reply again.
+    try {
+      var past = JSON.parse(localStorage.getItem('zapins-rsvp') || 'null');
+      if (past && past.names) {
+        document.getElementById('thanksLine').textContent = 'We have your reply, ' + past.names + '.';
+        document.getElementById('thanksSummary').textContent = past.attending === 'accepted' ? 'Joyfully accepted' : 'Regretfully declined';
+        card.classList.add('sent');
+        sendBtn.hidden = true;
+      }
+    } catch (err) {}
+
+    // Closed from the admin page?
+    fetch('/api/settings').then(function (r) { return r.json(); }).then(function (s) {
+      if (s && s.rsvp_open === false && !card.classList.contains('sent')) {
+        document.getElementById('openParts').innerHTML =
+          '<p class="by press" style="margin-top:48px">Online replies are now closed.</p>' +
+          '<p class="hint press" style="text-align:center;padding:12px 0 0">Please reach out to Stephanie or Corey directly.</p>';
+        sendBtn.hidden = true;
+      }
+    }).catch(function () {});
+  })();
+  </script>
+</body>
+</html>

@@ -1,27 +1,10 @@
-// Levenshtein distance - case-insensitive fuzzy matching
-function levenshtein(a, b) {
-  a = a.toLowerCase();
-  b = b.toLowerCase();
-  const m = a.length;
-  const n = b.length;
-  const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+// Online RSVP: the backup for guests who didn't mail their reply card.
+// The page lives at /rsvp (src/rsvp.html) and mirrors the printed card:
+// a party name ("M____"), accepts / regrets, one entrée per guest, and
+// ticks for the welcome party and the breakfast. See RSVP-PIPELINE.md.
 
-  for (let i = 0; i <= m; i++) dp[i][0] = i;
-  for (let j = 0; j <= n; j++) dp[0][j] = j;
-
-  for (let i = 1; i <= m; i++) {
-    for (let j = 1; j <= n; j++) {
-      if (a[i - 1] === b[j - 1]) {
-        dp[i][j] = dp[i - 1][j - 1];
-      } else {
-        dp[i][j] = 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
-      }
-    }
-  }
-  return dp[m][n];
-}
-
-const MATCH_THRESHOLD = 3;
+const ENTREES = ['beef', 'fish', 'vegetarian'];
+const MAX_GUESTS = 10;
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -36,195 +19,158 @@ function json(data, status = 200) {
   });
 }
 
-// POST /api/rsvp - Submit an RSVP
-async function handlePost(request, env) {
-  // Check if RSVPs are open
+function clean(value, max) {
+  return typeof value === 'string' ? value.trim().slice(0, max) : '';
+}
+
+// Open unless an admin switched it off (site_settings.rsvp_open = 'false').
+async function isRsvpOpen(env) {
   try {
-    const setting = await env.DB.prepare(
+    const row = await env.DB.prepare(
       "SELECT value FROM site_settings WHERE key = 'rsvp_open'"
     ).first();
-    if (!setting || setting.value !== 'true') {
-      return json({ error: 'RSVPs are not open yet.' }, 403);
-    }
+    return !row || row.value !== 'false';
   } catch {
-    // If settings table doesn't exist, block by default
-    return json({ error: 'RSVPs are not open yet.' }, 403);
+    return true;
+  }
+}
+
+// POST /api/rsvp - submit a reply
+async function handlePost(context) {
+  const { request, env } = context;
+  if (!(await isRsvpOpen(env))) {
+    return json({ error: 'Online replies are closed. Please reach out to Stephanie or Corey directly.' }, 403);
   }
 
   let body;
   try {
     body = await request.json();
   } catch {
-    return json({ error: 'Invalid JSON body' }, 400);
+    return json({ error: 'Invalid request.' }, 400);
   }
 
-  const { full_name, email, attending, guest_count, meal_preference, dietary_notes, event_welcome, event_wedding, event_brunch, guest_name, guest_meal_preference, guest_dietary_notes } = body;
+  // Honeypot: real guests never see or fill this field.
+  if (clean(body.website, 200)) return json({ success: true, attending: 'accepted', guests: 0 });
 
-  if (!full_name || !full_name.trim()) {
-    return json({ error: 'full_name is required' }, 400);
+  const names = clean(body.names, 200);
+  const contact = clean(body.contact, 200);
+  const notes = clean(body.notes, 1000);
+  const attending = body.attending;
+
+  if (!names) return json({ error: 'Please write your name on the line.' }, 400);
+  if (!['accepted', 'declined'].includes(attending)) {
+    return json({ error: 'Please mark accepts or regrets.' }, 400);
   }
-  if (!attending || !['accepted', 'declined'].includes(attending)) {
-    return json({ error: 'attending must be "accepted" or "declined"' }, 400);
-  }
 
-  const trimmedName = full_name.trim();
-
-  // Fuzzy match against guest list
-  let matchedGuestId = null;
-  let matchedGuestName = null;
-
-  try {
-    const guests = await env.DB.prepare('SELECT id, full_name FROM wedding_guests').all();
-
-    let bestDistance = Infinity;
-    let bestGuest = null;
-
-    for (const guest of guests.results) {
-      const dist = levenshtein(trimmedName, guest.full_name);
-      if (dist < bestDistance) {
-        bestDistance = dist;
-        bestGuest = guest;
+  const guests = [];
+  let welcome = 0;
+  let breakfast = 0;
+  if (attending === 'accepted') {
+    if (!Array.isArray(body.guests) || body.guests.length === 0) {
+      return json({ error: 'Please add at least one guest.' }, 400);
+    }
+    if (body.guests.length > MAX_GUESTS) {
+      return json({ error: 'That is more guests than we can take online. Please reach out to us directly.' }, 400);
+    }
+    for (const g of body.guests) {
+      const name = clean(g && g.name, 120);
+      const entree = clean(g && g.entree, 20).toLowerCase();
+      if (!name) return json({ error: 'Please write a name for each guest.' }, 400);
+      if (!ENTREES.includes(entree)) {
+        return json({ error: `Please initial an entrée for ${name}.` }, 400);
       }
+      guests.push({ name, entree });
     }
-
-    if (bestGuest && bestDistance <= MATCH_THRESHOLD) {
-      matchedGuestId = bestGuest.id;
-      matchedGuestName = bestGuest.full_name;
-    }
-  } catch (err) {
-    console.error('Guest matching failed:', err.message);
+    welcome = body.welcome_party ? 1 : 0;
+    breakfast = body.breakfast ? 1 : 0;
   }
 
-  // Insert the RSVP
   try {
     await env.DB.prepare(
-      `INSERT INTO wedding_rsvps (full_name, email, attending, guest_count, meal_preference, dietary_notes, event_welcome, event_wedding, event_brunch, matched_guest_id, matched_guest_name, guest_name, guest_meal_preference, guest_dietary_notes)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO rsvp_replies (names, attending, guest_count, guests, welcome_party, breakfast, contact, notes)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
     )
-      .bind(
-        trimmedName,
-        email || null,
-        attending,
-        guest_count || 1,
-        meal_preference || null,
-        dietary_notes || null,
-        event_welcome ? 1 : 0,
-        event_wedding ? 1 : 0,
-        event_brunch ? 1 : 0,
-        matchedGuestId,
-        matchedGuestName,
-        guest_name || null,
-        guest_meal_preference || null,
-        guest_dietary_notes || null
-      )
+      .bind(names, attending, guests.length, JSON.stringify(guests), welcome, breakfast, contact || null, notes || null)
       .run();
   } catch (err) {
     console.error('RSVP insert failed:', err.message);
-    return json({ error: 'Failed to save RSVP' }, 500);
+    return json({ error: 'We could not save your reply. Please try again in a moment.' }, 500);
   }
 
-  // Send RSVP data to Google Sheet in real-time
-  const SHEET_WEBHOOK = env.GOOGLE_SHEET_WEBHOOK || 'https://script.google.com/macros/s/AKfycbxlk-rXDtsZlnXGsTNkktUJjodWnkrbLIzTmtzJDX9rPtpObb6LCjEqbxVV7dLKy3Jf/exec';
-  try {
-    await fetch(SHEET_WEBHOOK, {
+  // Copy to the Google Sheet (best effort, after the response). Field names
+  // match the sheet's existing Apps Script; the full guest list goes in guest_name.
+  if (env.GOOGLE_SHEET_WEBHOOK) {
+    const count = (e) => guests.filter((g) => g.entree === e).length;
+    const mealSummary = ENTREES.filter((e) => count(e)).map((e) => `${e} x${count(e)}`).join(', ');
+    const sheetPost = fetch(env.GOOGLE_SHEET_WEBHOOK, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        full_name: trimmedName, email: email || '', attending,
-        event_welcome: !!event_welcome, event_wedding: !!event_wedding, event_brunch: !!event_brunch,
-        guest_count: guest_count || 1, meal_preference: meal_preference || '',
-        dietary_notes: dietary_notes || '', guest_name: guest_name || '',
-        guest_meal_preference: guest_meal_preference || '', guest_dietary_notes: guest_dietary_notes || ''
+        full_name: names,
+        email: contact,
+        attending,
+        event_welcome: !!welcome,
+        event_wedding: attending === 'accepted',
+        event_brunch: !!breakfast,
+        guest_count: guests.length,
+        meal_preference: mealSummary,
+        dietary_notes: notes,
+        guest_name: guests.map((g) => `${g.name} (${g.entree})`).join(', '),
+        guest_meal_preference: '',
+        guest_dietary_notes: '',
       }),
-    });
-  } catch {}
-
-  return json({
-    success: true,
-    matched_guest: matchedGuestName,
-    attending,
-  });
-}
-
-// GET /api/rsvp?key=ADMIN_KEY - Admin: list all RSVPs + missing guests
-async function handleGet(request, env) {
-  const url = new URL(request.url);
-  const key = url.searchParams.get('key');
-
-  if (!key || key !== env.ADMIN_KEY) {
-    return json({ error: 'Unauthorized' }, 401);
+    }).catch(() => {});
+    if (context.waitUntil) context.waitUntil(sheetPost);
+    else await sheetPost;
   }
 
+  return json({ success: true, attending, guests: guests.length });
+}
+
+// GET /api/rsvp?key=ADMIN_KEY - admin: every reply, newest first
+async function handleGet({ request, env }) {
+  const key = new URL(request.url).searchParams.get('key');
+  if (!key || key !== env.ADMIN_KEY) return json({ error: 'Unauthorized' }, 401);
+
   try {
-    const rsvps = await env.DB.prepare(
-      `SELECT r.*, g.group_name, g.expected_party_size
-       FROM wedding_rsvps r
-       LEFT JOIN wedding_guests g ON r.matched_guest_id = g.id
-       ORDER BY r.created_at DESC`
+    const { results } = await env.DB.prepare(
+      'SELECT * FROM rsvp_replies ORDER BY created_at DESC, id DESC'
     ).all();
-
-    const missingGuests = await env.DB.prepare(
-      `SELECT g.*
-       FROM wedding_guests g
-       LEFT JOIN wedding_rsvps r ON r.matched_guest_id = g.id
-       WHERE r.id IS NULL
-       ORDER BY g.full_name`
-    ).all();
-
-    return json({
-      rsvps: rsvps.results,
-      missing_guests: missingGuests.results,
+    const replies = results.map((r) => {
+      let guests = [];
+      try { guests = JSON.parse(r.guests || '[]'); } catch {}
+      return { ...r, guests };
     });
+    return json({ replies, open: await isRsvpOpen(env) });
   } catch (err) {
     console.error('Admin fetch failed:', err.message);
     return json({ error: 'Database query failed' }, 500);
   }
 }
 
-// DELETE /api/rsvp?key=ADMIN_KEY&id=RSVP_ID - Admin: delete an RSVP
-async function handleDelete(request, env) {
+// DELETE /api/rsvp?key=ADMIN_KEY&id=ID - admin: remove a reply
+async function handleDelete({ request, env }) {
   const url = new URL(request.url);
   const key = url.searchParams.get('key');
   const id = url.searchParams.get('id');
-
-  if (!key || key !== env.ADMIN_KEY) {
-    return json({ error: 'Unauthorized' }, 401);
-  }
-
-  if (!id) {
-    return json({ error: 'id parameter is required' }, 400);
-  }
+  if (!key || key !== env.ADMIN_KEY) return json({ error: 'Unauthorized' }, 401);
+  if (!id) return json({ error: 'id parameter is required' }, 400);
 
   try {
-    const result = await env.DB.prepare('DELETE FROM wedding_rsvps WHERE id = ?').bind(id).run();
-    if (result.meta.changes === 0) {
-      return json({ error: 'RSVP not found' }, 404);
-    }
+    const result = await env.DB.prepare('DELETE FROM rsvp_replies WHERE id = ?').bind(id).run();
+    if (result.meta.changes === 0) return json({ error: 'Reply not found' }, 404);
     return json({ success: true, deleted_id: id });
   } catch (err) {
     console.error('Delete failed:', err.message);
-    return json({ error: 'Failed to delete RSVP' }, 500);
+    return json({ error: 'Failed to delete reply' }, 500);
   }
 }
 
 export async function onRequest(context) {
-  const { request, env } = context;
-
-  if (request.method === 'OPTIONS') {
-    return new Response(null, { status: 204, headers: corsHeaders });
-  }
-
-  if (request.method === 'POST') {
-    return handlePost(request, env);
-  }
-
-  if (request.method === 'GET') {
-    return handleGet(request, env);
-  }
-
-  if (request.method === 'DELETE') {
-    return handleDelete(request, env);
-  }
-
+  const { method } = context.request;
+  if (method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders });
+  if (method === 'POST') return handlePost(context);
+  if (method === 'GET') return handleGet(context);
+  if (method === 'DELETE') return handleDelete(context);
   return json({ error: 'Method not allowed' }, 405);
 }

@@ -409,40 +409,39 @@ export async function onRequest() {
 
     <div id="dashboard">
       <div class="flags">
-        <span class="flag-label">RSVP Form</span>
+        <span class="flag-label">Online RSVP page (/rsvp)</span>
         <label class="toggle-switch">
           <input type="checkbox" id="rsvp-toggle" onchange="toggleRsvp(this.checked)">
           <span class="toggle-track"></span>
         </label>
-        <span class="flag-status off" id="rsvp-status">Off</span>
+        <span class="flag-status off" id="rsvp-status">Closed</span>
       </div>
 
       <div class="toolbar">
         <button class="export-btn" onclick="exportCSV()">Export CSV</button>
+        <a class="export-btn" href="/rsvp" target="_blank" style="text-decoration:none">Open /rsvp</a>
       </div>
 
       <div class="stats" id="stats"></div>
 
       <div class="section">
-        <h2>Meal Preferences</h2>
+        <h2>Entr&eacute;es</h2>
         <div class="meal-breakdown" id="meals"></div>
       </div>
 
       <div class="section">
-        <h2>All RSVPs</h2>
-        <input type="text" class="search-box" id="rsvp-search" placeholder="Search by name or email..." oninput="filterTable()">
+        <h2>Online Replies</h2>
+        <input type="text" class="search-box" id="rsvp-search" placeholder="Search by name..." oninput="filterTable()">
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Status</th>
+                <th>Name on card</th>
+                <th>Reply</th>
+                <th>Guests &amp; entr&eacute;es</th>
                 <th>Events</th>
-                <th>Guests</th>
-                <th>Meal</th>
+                <th>Contact</th>
                 <th>Notes</th>
-                <th>Matched</th>
                 <th>Date</th>
                 <th></th>
               </tr>
@@ -451,11 +450,6 @@ export async function onRequest() {
           </table>
         </div>
       </div>
-
-      <div class="section">
-        <h2>Not Yet Responded</h2>
-        <ul class="missing-list" id="missing-list"></ul>
-      </div>
     </div>
   </div>
 
@@ -463,7 +457,7 @@ export async function onRequest() {
 
   <script>
     let adminKey = sessionStorage.getItem('adminKey') || '';
-    let currentRsvps = [];
+    let currentReplies = [];
     const keyInput = document.getElementById('key-input');
     keyInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') loadDashboard();
@@ -486,7 +480,7 @@ export async function onRequest() {
     }
 
     async function deleteRsvp(id, name) {
-      if (!confirm('Delete RSVP from ' + name + '?')) return;
+      if (!confirm('Delete the reply from ' + name + '?')) return;
       try {
         const res = await fetch('/api/rsvp?key=' + encodeURIComponent(adminKey) + '&id=' + id, { method: 'DELETE' });
         const data = await res.json();
@@ -504,35 +498,33 @@ export async function onRequest() {
     function filterTable() {
       const q = document.getElementById('rsvp-search').value.toLowerCase();
       document.querySelectorAll('#rsvp-table tr').forEach(row => {
-        const name = row.cells[0]?.textContent.toLowerCase() || '';
-        const email = row.cells[1]?.textContent.toLowerCase() || '';
-        row.style.display = (name.includes(q) || email.includes(q)) ? '' : 'none';
+        row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
       });
     }
 
+    function guestList(r) {
+      return (r.guests || []).map(g => g.name + ' (' + g.entree + ')').join('; ');
+    }
+
     function exportCSV() {
-      if (!currentRsvps.length) { showToast('No RSVPs to export', true); return; }
-      const headers = ['Name', 'Email', 'Status', 'Welcome Party', 'Ceremony', 'Farewell Breakfast', 'Guest Count', 'Meal', 'Dietary Notes', 'Guest Name', 'Guest Meal', 'Guest Dietary Notes', 'Date'];
-      const rows = currentRsvps.map(r => [
-        r.full_name,
-        r.email || '',
+      if (!currentReplies.length) { showToast('No replies to export', true); return; }
+      const headers = ['Name on card', 'Reply', 'Guest count', 'Guests and entrees', 'Welcome Party', 'Breakfast', 'Contact', 'Notes', 'Date'];
+      const rows = currentReplies.map(r => [
+        r.names,
         r.attending,
-        r.event_welcome ? 'Yes' : 'No',
-        r.event_wedding ? 'Yes' : 'No',
-        r.event_brunch ? 'Yes' : 'No',
-        r.guest_count || 1,
-        r.meal_preference || '',
-        r.dietary_notes || '',
-        r.guest_name || '',
-        r.guest_meal_preference || '',
-        r.guest_dietary_notes || '',
-        r.created_at ? r.created_at.split('T')[0] : ''
+        r.guest_count || 0,
+        guestList(r),
+        r.welcome_party ? 'Yes' : 'No',
+        r.breakfast ? 'Yes' : 'No',
+        r.contact || '',
+        r.notes || '',
+        r.created_at ? r.created_at.split(' ')[0] : ''
       ]);
       const csv = [headers, ...rows].map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\\n');
       const blob = new Blob([csv], { type: 'text/csv' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'rsvps-' + new Date().toISOString().split('T')[0] + '.csv';
+      a.download = 'online-rsvps-' + new Date().toISOString().split('T')[0] + '.csv';
       a.click();
       URL.revokeObjectURL(a.href);
       showToast('CSV downloaded');
@@ -543,76 +535,66 @@ export async function onRequest() {
       const errorEl = document.getElementById('error-msg');
       if (!key) { errorEl.textContent = 'Enter the admin password'; return; }
       errorEl.textContent = '';
-      adminKey = key;
-      sessionStorage.setItem('adminKey', key);
 
       let data;
       try {
         const res = await fetch('/api/rsvp?key=' + encodeURIComponent(key));
         data = await res.json();
-        if (data.error) { errorEl.textContent = data.error; return; }
+        if (data.error) { errorEl.textContent = data.error; sessionStorage.removeItem('adminKey'); return; }
       } catch {
         errorEl.textContent = 'Failed to connect';
         return;
       }
+      adminKey = key;
+      sessionStorage.setItem('adminKey', key);
 
       document.getElementById('login-section').style.display = 'none';
       document.getElementById('dashboard').style.display = 'block';
       document.getElementById('logout-btn').style.display = 'block';
-      loadSettings();
+      setToggle(!!data.open);
 
-      const rsvps = data.rsvps || [];
-      currentRsvps = rsvps;
-      const missing = data.missing_guests || [];
-      const accepted = rsvps.filter(r => r.attending === 'accepted');
-      const declined = rsvps.filter(r => r.attending === 'declined');
-      const totalGuests = accepted.reduce((s, r) => s + (r.guest_count || 1), 0);
+      const replies = data.replies || [];
+      currentReplies = replies;
+      const accepted = replies.filter(r => r.attending === 'accepted');
+      const declined = replies.filter(r => r.attending === 'declined');
+      const sum = (list) => list.reduce((s, r) => s + (r.guest_count || 0), 0);
 
-      // Stats
+      // Stats (counts are guests, not cards, except the two card counts)
       document.getElementById('stats').innerHTML =
-        statCard(totalGuests, 'Guests Attending') +
-        statCard(accepted.length, 'Accepted') +
-        statCard(declined.length, 'Declined') +
-        statCard(missing.length, 'No Response');
+        statCard(sum(accepted), 'Guests Attending') +
+        statCard(accepted.length, 'Cards Accepted') +
+        statCard(declined.length, 'Cards Declined') +
+        statCard(sum(accepted.filter(r => r.welcome_party)), 'Welcome Party') +
+        statCard(sum(accepted.filter(r => r.breakfast)), 'Breakfast');
 
-      // Meal breakdown - count primary and guest meals separately
+      // Entree counts, one per guest
       const meals = {};
-      accepted.forEach(r => {
-        const m = r.meal_preference || 'Not specified';
-        meals[m] = (meals[m] || 0) + 1;
-        if ((r.guest_count || 1) > 1) {
-          const gm = r.guest_meal_preference || 'Not specified';
-          meals[gm] = (meals[gm] || 0) + 1;
-        }
-      });
+      accepted.forEach(r => (r.guests || []).forEach(g => {
+        meals[g.entree] = (meals[g.entree] || 0) + 1;
+      }));
       document.getElementById('meals').innerHTML = Object.entries(meals)
         .map(([k, v]) => '<div class="meal-item"><strong>' + v + '</strong> ' + esc(k) + '</div>')
-        .join('');
+        .join('') || '<div class="meal-item">No entr&eacute;es yet</div>';
 
-      // RSVP table
-      document.getElementById('rsvp-table').innerHTML = rsvps.map(r => {
+      // Replies table
+      document.getElementById('rsvp-table').innerHTML = replies.map(r => {
         const cls = r.attending === 'accepted' ? 'badge-accepted' : 'badge-declined';
-        const date = r.created_at ? r.created_at.split('T')[0] : '';
-        const evW = r.event_welcome ? 'on' : 'off';
-        const evC = r.event_wedding ? 'on' : 'off';
-        const evB = r.event_brunch ? 'on' : 'off';
+        const date = r.created_at ? r.created_at.split(' ')[0] : '';
+        const guests = (r.guests || []).map(g => esc(g.name) + ' <span style="opacity:.6">&middot; ' + esc(g.entree) + '</span>').join('<br>');
         return '<tr>' +
-          '<td>' + esc(r.full_name) + '</td>' +
-          '<td>' + esc(r.email || '') + '</td>' +
+          '<td>' + esc(r.names) + '</td>' +
           '<td><span class="badge ' + cls + '">' + r.attending + '</span></td>' +
+          '<td>' + guests + '</td>' +
           '<td><div class="event-dots">' +
-            '<span class="event-dot ' + evW + '">W</span>' +
-            '<span class="event-dot ' + evC + '">C</span>' +
-            '<span class="event-dot ' + evB + '">B</span>' +
+            '<span class="event-dot ' + (r.welcome_party ? 'on' : 'off') + '">Welcome</span>' +
+            '<span class="event-dot ' + (r.breakfast ? 'on' : 'off') + '">Breakfast</span>' +
           '</div></td>' +
-          '<td>' + (r.guest_count || 1) + '</td>' +
-          '<td>' + esc(r.meal_preference || '') + '</td>' +
-          '<td>' + esc(r.dietary_notes || '') + '</td>' +
-          '<td>' + esc(r.matched_guest_name || '-') + '</td>' +
+          '<td>' + esc(r.contact || '') + '</td>' +
+          '<td>' + esc(r.notes || '') + '</td>' +
           '<td>' + date + '</td>' +
-          '<td><button class="delete-btn" data-id="' + r.id + '" data-name="' + esc(r.full_name) + '">Delete</button></td>' +
+          '<td><button class="delete-btn" data-id="' + r.id + '" data-name="' + esc(r.names) + '">Delete</button></td>' +
           '</tr>';
-      }).join('');
+      }).join('') || '<tr><td colspan="8" style="opacity:.6">No online replies yet.</td></tr>';
 
       // Attach delete handlers
       document.querySelectorAll('.delete-btn').forEach(btn => {
@@ -621,14 +603,6 @@ export async function onRequest() {
         });
       });
 
-      // Missing guests
-      document.getElementById('missing-list').innerHTML = missing.map(g =>
-        '<li>' + esc(g.full_name) +
-        (g.group_name ? ' <span>(' + esc(g.group_name) + ')</span>' : '') +
-        '</li>'
-      ).join('');
-
-      // Clear search on reload
       document.getElementById('rsvp-search').value = '';
     }
 
@@ -636,20 +610,14 @@ export async function onRequest() {
       return '<div class="stat-card"><div class="number">' + num + '</div><div class="label">' + label + '</div></div>';
     }
 
-    async function loadSettings() {
-      try {
-        const res = await fetch('/api/settings');
-        const settings = await res.json();
-        const toggle = document.getElementById('rsvp-toggle');
-        const status = document.getElementById('rsvp-status');
-        toggle.checked = !!settings.rsvp_open;
-        status.textContent = settings.rsvp_open ? 'On' : 'Off';
-        status.className = 'flag-status ' + (settings.rsvp_open ? 'on' : 'off');
-      } catch {}
+    function setToggle(open) {
+      const status = document.getElementById('rsvp-status');
+      document.getElementById('rsvp-toggle').checked = open;
+      status.textContent = open ? 'Open' : 'Closed';
+      status.className = 'flag-status ' + (open ? 'on' : 'off');
     }
 
     async function toggleRsvp(checked) {
-      const status = document.getElementById('rsvp-status');
       try {
         const res = await fetch('/api/settings?key=' + encodeURIComponent(adminKey), {
           method: 'PUT',
@@ -658,23 +626,22 @@ export async function onRequest() {
         });
         const data = await res.json();
         if (data.success) {
-          status.textContent = checked ? 'On' : 'Off';
-          status.className = 'flag-status ' + (checked ? 'on' : 'off');
-          showToast('RSVP form ' + (checked ? 'opened' : 'closed'));
+          setToggle(checked);
+          showToast('Online RSVP ' + (checked ? 'opened' : 'closed'));
         } else {
-          document.getElementById('rsvp-toggle').checked = !checked;
+          setToggle(!checked);
           showToast(data.error || 'Failed to update', true);
         }
       } catch {
-        document.getElementById('rsvp-toggle').checked = !checked;
+        setToggle(!checked);
         showToast('Network error', true);
       }
     }
 
     function esc(s) {
       const d = document.createElement('div');
-      d.textContent = s;
-      return d.innerHTML;
+      d.textContent = s == null ? '' : s;
+      return d.innerHTML.replace(/"/g, '&quot;');
     }
   </script>
 </body>

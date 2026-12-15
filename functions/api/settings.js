@@ -23,13 +23,14 @@ export async function onRequest(context) {
       const result = await env.DB.prepare(
         "SELECT key, value FROM site_settings"
       ).all();
-      const settings = {};
+      // rsvp_open (the /rsvp page) is open unless switched off in /admin.
+      const settings = { rsvp_open: true };
       for (const row of result.results) {
         settings[row.key] = row.value === 'true';
       }
       return json(settings);
     } catch (err) {
-      return json({ error: 'Failed to load settings' }, 500);
+      return json({ rsvp_open: true });
     }
   }
 
