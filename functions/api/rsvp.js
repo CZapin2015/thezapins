@@ -99,10 +99,12 @@ async function handlePost(context) {
 
   // Copy to the Google Sheet (best effort, after the response). Field names
   // match the sheet's existing Apps Script; the full guest list goes in guest_name.
-  if (env.GOOGLE_SHEET_WEBHOOK) {
+  // The stored address is tidied first (stray quotes or spaces from when it was saved).
+  const sheetHook = String(env.GOOGLE_SHEET_WEBHOOK || '').trim().replace(/^["']+|["']+$/g, '');
+  if (sheetHook) {
     const count = (e) => guests.filter((g) => g.entree === e).length;
     const mealSummary = ENTREES.filter((e) => count(e)).map((e) => `${e} x${count(e)}`).join(', ');
-    const sheetPost = fetch(env.GOOGLE_SHEET_WEBHOOK, {
+    const sheetPost = fetch(sheetHook, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -119,7 +121,14 @@ async function handlePost(context) {
         guest_meal_preference: '',
         guest_dietary_notes: '',
       }),
-    }).catch(() => {});
+    })
+      .then(async (res) => {
+        const text = await res.text();
+        if (!res.ok || !/"success"\s*:\s*true/.test(text)) {
+          console.error('Sheet copy failed: status', res.status, text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 160));
+        }
+      })
+      .catch((err) => console.error('Sheet copy failed:', err.message));
     if (context.waitUntil) context.waitUntil(sheetPost);
     else await sheetPost;
   }
