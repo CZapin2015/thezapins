@@ -1374,9 +1374,37 @@
     var namesInput = document.getElementById('names');
     var nameLine = document.getElementById('nameLine');
     namesInput.addEventListener('input', function () {
-      nameLine.classList.toggle('filled', namesInput.value.trim().length > 0);
+      // The printed M stays when the guest carries on from it ("r. & Mrs. ..."), and steps back otherwise.
+      var typed = namesInput.value.trim();
+      nameLine.classList.toggle('filled', typed.length > 0 && !/^(r|rs|s|iss|x)(\.|\s|$)/i.test(typed));
+      syncGuests();
       clearNotice();
     });
+
+    // The line starts with a printed "M", so "r. & Mrs. Jordan Smith" is read as "Mr. & Mrs. Jordan Smith".
+    function fullNames() {
+      var v = namesInput.value.trim();
+      return /^(r|rs|s|iss|x)(\.|\s|$)/i.test(v) ? 'M' + v.charAt(0).toLowerCase() + v.slice(1) : v;
+    }
+    // Who is on that line: "Mr. & Mrs. Jordan Smith" and "Jordan & Alex Smith" are two guests each.
+    var TITLE = /^(mr|mrs|ms|miss|mx|dr|rabbi|cantor)\.?$/i;
+    function peopleFrom(text) {
+      var parts = text.split(/\s*(?:&|\+|,|\band\b)\s*/i).map(function (part) {
+        var words = part.trim().split(/\s+/).filter(Boolean), titles = [];
+        while (words.length && TITLE.test(words[0])) titles.push(words.shift());
+        return { title: titles.join(' '), words: words };
+      }).filter(function (part) { return part.title || part.words.length; });
+      if (!parts.length) return [];
+      var last = parts[parts.length - 1];
+      parts.forEach(function (part) {
+        if (part === last) return;
+        if (!part.words.length) part.words = last.words.slice();                         // "Mr. & Mrs. Jordan Smith"
+        else if (part.words.length === 1 && last.words.length > 1) part.words.push(last.words[last.words.length - 1]);   // "Jordan & Alex Smith"
+      });
+      return parts.filter(function (part) { return part.words.length; }).map(function (part) {
+        return (part.title ? part.title + ' ' : '') + part.words.join(' ');
+      }).slice(0, MAX_GUESTS);
+    }
 
     /* ---------- Accepts / regrets ---------- */
     var attending = null;
@@ -1391,10 +1419,10 @@
           b.classList.toggle('dim', !on);
         });
         acceptParts.classList.toggle('closed', attending !== 'accepted');
-        if (attending === 'accepted' && guestList.children.length === 0) {
-          var pair = /(&|\band\b|\+)/i.test(namesInput.value);
-          addGuest(true);
-          if (pair) addGuest(false);
+        if (attending === 'accepted') {
+          syncGuests();
+          // Nothing on the name line yet: that is the one place a name gets written.
+          if (!namesInput.value.trim() && window.matchMedia('(hover: hover)').matches) namesInput.focus();
         }
         clearNotice();
       });
@@ -1413,9 +1441,31 @@
       addGuestBtn.hidden = rows.length >= MAX_GUESTS;
     }
 
-    function addGuest(focus) {
+    // Guest lines are written for the guest from the name line above, so nobody writes a name twice.
+    // A line the guest edits by hand keeps what they wrote; lines they add are theirs alone.
+    var handsOff = false;
+    function syncGuests() {
+      if (attending !== 'accepted') return;
+      if (!handsOff) {
+        var people = peopleFrom(fullNames());
+        var slots = [].slice.call(guestList.querySelectorAll('.guest')).filter(function (row) { return row.dataset.from !== 'added'; });
+        people.forEach(function (person, i) {
+          var row = slots[i] || addGuest(false, 'line');
+          if (row.dataset.from === 'line') row.setName(person);
+        });
+        slots.slice(Math.max(people.length, 1)).forEach(function (row) {
+          if (row.dataset.from === 'line') row.remove();
+        });
+        if (!people.length && slots[0] && slots[0].dataset.from === 'line') slots[0].setName('');
+      }
+      if (!guestList.children.length) addGuest(false, 'line');
+      refreshGuests();
+    }
+
+    function addGuest(focus, from) {
       var row = document.createElement('div');
       row.className = 'guest';
+      row.dataset.from = from || 'added';
       row.innerHTML =
         '<div class="guest-name press">' +
           '<input class="ink-line" type="text" placeholder="guest’s full name" maxlength="120">' +
@@ -1441,30 +1491,49 @@
             b.classList.toggle('dim', !on);
           });
           // No name yet: ask for it, and the initials write themselves once it is there.
-          row.classList.toggle('needs-name', !named);
-          if (!named) {
-            input.placeholder = 'guest’s name, to initial';
-            input.focus();
+          if (!named && row.dataset.from === 'line' && !namesInput.value.trim()) {
+            // This guest's name comes from the line at the top: send them there.
+            namesInput.focus();
+            namesInput.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+          } else {
+            row.classList.toggle('needs-name', !named);
+            if (!named) {
+              input.placeholder = 'guest’s name, to initial';
+              input.focus();
+            }
           }
           clearNotice();
         });
       });
-      input.addEventListener('input', function () {
-        // keep the initials in step with the name
+      // keep the initials in step with the name
+      var reInitial = function () {
         var chosen = row.querySelector('[aria-checked="true"]');
         if (chosen) {
           setMark(chosen, true, initialsOf(input.value), !input.value.trim());
           row.classList.toggle('needs-name', !input.value.trim());
         }
+      };
+      row.setName = function (name) {
+        if (input.value === name) return;
+        input.value = name;
+        reInitial();
+      };
+      input.addEventListener('input', function () {
+        if (row.dataset.from === 'line') row.dataset.from = 'edited';   // the guest's own wording now
+        reInitial();
         clearNotice();
       });
       row.querySelector('.remove').addEventListener('click', function () {
+        handsOff = true;                                                // they are arranging the list themselves
         row.remove();
         refreshGuests();
       });
-      guestList.appendChild(row);
+      var firstAdded = guestList.querySelector('.guest[data-from="added"]');
+      if (row.dataset.from === 'line' && firstAdded) guestList.insertBefore(row, firstAdded);
+      else guestList.appendChild(row);
       refreshGuests();
       if (focus && window.matchMedia('(hover: hover)').matches) setTimeout(function () { input.focus(); }, 350);
+      return row;
     }
     addGuestBtn.addEventListener('click', function () { addGuest(true); });
 
@@ -1488,7 +1557,7 @@
         guests.push({ name: row.querySelector('input').value.trim(), entree: row.dataset.entree || '' });
       });
       return {
-        names: namesInput.value.trim(),
+        names: fullNames(),
         attending: attending,
         guests: attending === 'accepted' ? guests : [],
         welcome_party: attending === 'accepted' && document.getElementById('welcome').getAttribute('aria-checked') === 'true',
@@ -1583,6 +1652,7 @@
       sendBtn.hidden = false;
       attending = null;
       guestList.innerHTML = '';
+      handsOff = false;
       refreshGuests();
       card.querySelectorAll('.choice').forEach(function (b) { setMark(b, false); b.classList.remove('dim'); });
       acceptParts.classList.add('closed');
