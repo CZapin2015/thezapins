@@ -765,7 +765,7 @@
             <label class="name-line press" id="nameLine">
               <svg class="m" viewBox="0 0 127.6 86.4" aria-hidden="true"><use href="#w-m"/></svg>
               <input class="ink-line" id="names" name="names" type="text" autocomplete="name"
-                     placeholder="r. &amp; Mrs. Jordan Smith" aria-label="Your name or names, as on the invitation" maxlength="200">
+                     placeholder="r. &amp; Mrs. James Smith" aria-label="Your name or names, as on the invitation" maxlength="200">
             </label>
             <p class="hint press">your name(s), as on the envelope</p>
 
@@ -797,10 +797,12 @@
             </div>
 
             <div class="extras">
-              <input class="ink-line" id="contact" name="contact" type="text" autocomplete="email"
-                     placeholder="email or phone (optional)" aria-label="Email or phone, optional" maxlength="200">
               <input class="ink-line" id="notes" name="notes" type="text"
-                     placeholder="dietary needs, or a note for us (optional)" aria-label="Dietary needs or a note, optional" maxlength="1000">
+                     placeholder="dietary needs or a note (optional)" aria-label="Dietary needs or a note, optional" maxlength="1000">
+              <input class="ink-line" id="email" name="email" type="text" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false"
+                     placeholder="email (optional)" aria-label="Email, optional" maxlength="120">
+              <input class="ink-line" id="phone" name="phone" type="tel" autocomplete="tel"
+                     placeholder="phone (optional)" aria-label="Phone, optional" maxlength="40">
             </div>
 
             <div class="honey" aria-hidden="true">
@@ -813,7 +815,7 @@
             <p id="thanksLine"></p>
             <p class="summary" id="thanksSummary"></p>
             <svg class="sprig-ornament" viewBox="0 0 101.3 94.6" aria-hidden="true"><use href="#w-sprig"/></svg>
-            <button type="button" class="again" id="again">Reply for another guest</button>
+            <button type="button" class="again" id="again">Change my reply</button>
           </div>
         </div>
       </form>
@@ -996,6 +998,7 @@
       }
       var per = cum[N], halfW = per / 2;
       var sc = w / WREATH.w;
+      var placed = [];
       function place(branch, arc, flip) {
         var s = ((arc % per) + per) % per, lo = 0, hi = N;
         while (hi - lo > 1) { var mid = (lo + hi) >> 1; if (cum[mid] <= s) lo = mid; else hi = mid; }
@@ -1005,10 +1008,13 @@
         var tx = p1[0] - p0[0], ty = p1[1] - p0[1], tl = Math.hypot(tx, ty) || 1;
         tx /= tl; ty /= tl;
         var nx = -ty, ny = tx, k = flip ? -sc : sc;        // along the edge, and in toward the card
-        wreath.appendChild(el('path', {
+        var m = [tx * k, ty * k, nx * sc, ny * sc, x - nx * 1.5, y - ny * 1.5];
+        var leaf = el('path', {
           d: branch.d, fill: 'currentColor', 'fill-rule': 'evenodd',
-          transform: 'matrix(' + [tx * k, ty * k, nx * sc, ny * sc, x - nx * 1.5, y - ny * 1.5].map(function (v) { return v.toFixed(4); }).join(' ') + ')'
-        }));
+          transform: 'matrix(' + m.map(function (v) { return v.toFixed(4); }).join(' ') + ')'
+        });
+        wreath.appendChild(leaf);
+        placed.push({ branch: branch, m: m, node: leaf });
       }
       var sides = WREATH.branches.filter(function (br) { return br.g === 's'; }).sort(function (m1, m2) { return m1.p - m2.p; });
       var firstBelow = Math.min.apply(null, WREATH.branches.filter(function (br) { return br.g === 'b' && br.p > 0; }).map(function (br) { return br.p; }));
@@ -1029,6 +1035,41 @@
         run.forEach(function (it, idx) { place(it.branch, side * (it.q + slack * (idx + 1) / run.length), side < 0); });
       });
       art.appendChild(wreath);
+
+      // The written lines at the foot of the card are only as wide as the paper between the
+      // branches at their height, so no branch runs through what a guest writes.
+      var ink = [];
+      placed.forEach(function (it) {
+        var br = it.branch;
+        if (!br.pts) {
+          br.pts = [];
+          try {
+            var len = it.node.getTotalLength();
+            for (var s = 0; s < 90; s++) { var pt = it.node.getPointAtLength(len * s / 90); br.pts.push([pt.x, pt.y]); }
+          } catch (err) {}
+        }
+        br.pts.forEach(function (q) { ink.push([it.m[0] * q[0] + it.m[2] * q[1] + it.m[4], it.m[1] * q[0] + it.m[3] * q[1] + it.m[5]]); });
+      });
+      function within(node) {
+        var x = 0, y = 0;
+        while (node && node !== card) { x += node.offsetLeft; y += node.offsetTop; node = node.offsetParent; }
+        return [x, y];
+      }
+      var extras = card.querySelector('.extras');
+      if (extras && extras.offsetWidth) {
+        var ew = extras.offsetWidth;
+        Array.prototype.forEach.call(extras.querySelectorAll('.ink-line'), function (line) {
+          var top = within(line)[1] - 8, bot = top + line.offsetHeight + 18;
+          var dy = Math.min(1, Math.max(Math.abs(top - cy), Math.abs(bot - cy)) / (b - 1));
+          var reach = (a - 1) * Math.pow(1 - Math.pow(dy, n), 1 / n);      // the paper's half width here
+          ink.forEach(function (q) {
+            if (q[1] > top && q[1] < bot) reach = Math.min(reach, Math.abs(q[0] - cx));
+          });
+          var room = Math.max(120, 2 * (reach - 14));
+          var inset = Math.max(0, (ew - room) / 2);
+          line.style.marginLeft = line.style.marginRight = inset.toFixed(1) + 'px';
+        });
+      }
     }
 
     var drawQueued = false;
@@ -1365,14 +1406,14 @@
       clearNotice();
     });
 
-    // The line starts with a printed "M", so "r. & Mrs. Jordan Smith" is read as "Mr. & Mrs. Jordan Smith".
+    // The line starts with a printed "M", so "r. & Mrs. James Smith" is read as "Mr. & Mrs. James Smith".
     function fullNames() {
       var v = namesInput.value.trim();
       return /^(r|rs|s|iss|x)(\.|\s|$)/i.test(v) ? 'M' + v.charAt(0).toLowerCase() + v.slice(1) : v;
     }
     // Who is on that line. Each guest gets a line; the name is filled in only when the line
-    // actually gives it. "Jordan & Alex Smith" is two known names; "Mr. & Mrs. Jordan Smith"
-    // is Jordan Smith and one more guest, whose line is left for them to write.
+    // actually gives it. "James & Emily Smith" is two known names; "Mr. & Mrs. James Smith"
+    // is James Smith and one more guest, whose line is left for them to write.
     var TITLE = /^(mr|mrs|ms|miss|mx|dr|rabbi|cantor)\.?$/i;
     function peopleFrom(text) {
       var parts = text.split(/\s*(?:&|\+|,|\band\b)\s*/i).map(function (part) {
@@ -1385,7 +1426,7 @@
       var surname = last.words.length > 1 ? last.words[last.words.length - 1] : '';
       var known = {};
       return parts.map(function (part) {
-        if (part !== last && part.words.length === 1 && surname) part.words.push(surname);   // "Jordan & Alex Smith"
+        if (part !== last && part.words.length === 1 && surname) part.words.push(surname);   // "James & Emily Smith"
         var name = part.words.join(' ');
         if (/^guests?$/i.test(name) || known[name.toLowerCase()]) name = '';                  // "and Guest"
         known[name.toLowerCase()] = true;
@@ -1523,7 +1564,7 @@
         guests: attending === 'accepted' ? guests : [],
         welcome_party: attending === 'accepted' && document.getElementById('welcome').getAttribute('aria-checked') === 'true',
         breakfast: attending === 'accepted' && document.getElementById('breakfast').getAttribute('aria-checked') === 'true',
-        contact: document.getElementById('contact').value.trim(),
+        contact: [document.getElementById('email').value.trim(), document.getElementById('phone').value.trim()].filter(Boolean).join(' / '),
         notes: document.getElementById('notes').value.trim(),
         website: document.getElementById('website').value
       };
