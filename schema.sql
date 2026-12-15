@@ -1,34 +1,23 @@
--- Wedding RSVP Database Schema
+-- Online RSVP (backup for mailed reply cards). One row per reply card.
+-- Apply with: npm run db:init:remote
 
-CREATE TABLE IF NOT EXISTS wedding_guests (
+CREATE TABLE IF NOT EXISTS rsvp_replies (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  full_name TEXT NOT NULL,
-  group_name TEXT,
-  expected_party_size INTEGER DEFAULT 1,
+  names TEXT NOT NULL,                 -- the "M____" line, e.g. "Mr. and Mrs. David Cohen"
+  attending TEXT NOT NULL CHECK(attending IN ('accepted', 'declined')),
+  guest_count INTEGER NOT NULL DEFAULT 0,
+  guests TEXT NOT NULL DEFAULT '[]',   -- JSON: [{"name": "...", "entree": "beef|fish|vegetarian"}]
+  welcome_party INTEGER NOT NULL DEFAULT 0,
+  breakfast INTEGER NOT NULL DEFAULT 0,
+  contact TEXT,                        -- optional email or phone
+  notes TEXT,                          -- dietary needs or a note to the couple
   created_at TEXT DEFAULT (datetime('now'))
 );
 
-CREATE TABLE IF NOT EXISTS wedding_rsvps (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  full_name TEXT NOT NULL,
-  email TEXT,
-  attending TEXT NOT NULL CHECK(attending IN ('accepted', 'declined')),
-  guest_count INTEGER DEFAULT 1,
-  meal_preference TEXT,
-  dietary_notes TEXT,
-  event_welcome INTEGER DEFAULT 0,
-  event_wedding INTEGER DEFAULT 0,
-  event_brunch INTEGER DEFAULT 0,
-  matched_guest_id INTEGER,
-  matched_guest_name TEXT,
-  created_at TEXT DEFAULT (datetime('now')),
-  FOREIGN KEY (matched_guest_id) REFERENCES wedding_guests(id)
+CREATE INDEX IF NOT EXISTS idx_replies_attending ON rsvp_replies(attending);
+
+-- Admin switches. rsvp_open: 'false' closes the /rsvp page; no row = open.
+CREATE TABLE IF NOT EXISTS site_settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
 );
-
--- Plus-one guest details
-ALTER TABLE wedding_rsvps ADD COLUMN guest_name TEXT;
-ALTER TABLE wedding_rsvps ADD COLUMN guest_meal_preference TEXT;
-ALTER TABLE wedding_rsvps ADD COLUMN guest_dietary_notes TEXT;
-
-CREATE INDEX IF NOT EXISTS idx_rsvps_attending ON wedding_rsvps(attending);
-CREATE INDEX IF NOT EXISTS idx_rsvps_matched ON wedding_rsvps(matched_guest_id);

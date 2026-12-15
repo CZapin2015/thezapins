@@ -1,61 +1,73 @@
-# RSVP Data Pipeline
+# Online RSVP
 
-When modifying the RSVP form (adding fields, changing options, etc.), ALL of these must stay in sync:
+`thezapins.com/rsvp` is the backup for guests who didn't mail their reply card.
+It is not linked from the main site; share the link directly.
 
-## 1. Frontend Form (`src/index.html`)
-- HTML form fields in the `#rsvp` section
-- Field IDs used by the submit handler
+The page mirrors the printed suite: a wax-sealed envelope opens, the invitation
+rises out, and below it sits the oval reply card (name line, accepts / regrets,
+one entrée per guest, welcome party, breakfast) beside the events card.
 
-## 2. Frontend Submit Handler (`src/app.js`)
-- The `data` object built from form fields (~line 260-280)
-- Guest fields sent when `guestCount > 1` (~line 280)
-- Validation rules (required fields, conditional checks)
+## Pieces (keep in sync when a field changes)
 
-## 3. API Handler (`functions/api/rsvp.js`)
-- Destructured fields from `body` (~line 61)
-- SQL INSERT column list and bind params (~line 100-120)
-- Google Sheet webhook payload (~line 128-140)
+| Piece | File |
+|-------|------|
+| The page (HTML, CSS and JS in one file) | `src/rsvp.html` |
+| API: save, list, delete | `functions/api/rsvp.js` |
+| Open / closed switch | `functions/api/settings.js` |
+| Dashboard at `/admin` | `functions/admin.js` |
+| Database tables | `schema.sql` |
+| Google Sheet copy | Apps Script behind `GOOGLE_SHEET_WEBHOOK` |
 
-## 4. Database Schema (`schema.sql`)
-- Column definitions in `wedding_rsvps` table
-- Run `ALTER TABLE` on remote DB for new columns:
-  `npx wrangler d1 execute thezapins-db --remote --command "ALTER TABLE wedding_rsvps ADD COLUMN new_field TEXT;"`
+## Data
 
-## 5. Google Sheet (`Apps Script`)
-- `doPost()` in Apps Script must include the new field in `appendRow()`
-- Sheet headers (row 3) must match
-- URL: https://script.google.com/u/0/home/projects/1hgcxS6IjZbrNbmrzfL6oMDthW24RyuGtR0X4-akF3c6NAI5iDy20Kq8c/edit
-- After editing code, Deploy > Manage deployments > Edit (pencil) > Version: New version > Deploy
+D1 database `thezapins-db`, table `rsvp_replies`, one row per reply card:
 
-## 6. Admin Dashboard (`functions/admin.js`)
-- Table headers in the HTML (~line 337-349)
-- Table row rendering in `loadDashboard()` (~line 442-464)
-- Meal breakdown logic if meal-related (~line 432-439)
-- CSV export headers and row mapping (~line export section)
+| Column | Meaning |
+|--------|---------|
+| names | The "M____" line, e.g. "Mr. and Mrs. David Cohen" |
+| attending | `accepted` or `declined` |
+| guest_count | Number of guests attending (0 on regrets) |
+| guests | JSON list of `{name, entree}`; entrée is `beef`, `fish` or `vegetarian` |
+| welcome_party, breakfast | 1 if ticked |
+| contact | Optional email or phone |
+| notes | Optional dietary needs or a note |
 
-## Current Fields
-| Field | Form ID | DB Column | Sheet Column |
-|-------|---------|-----------|--------------|
-| Full Name | rsvpName | full_name | B (Name) |
-| Email | rsvpEmail | email | C (Email) |
-| Attending | rsvpAttendance | attending | D (Status) |
-| Welcome Party | eventWelcome | event_welcome | E |
-| Ceremony | eventWedding | event_wedding | F |
-| Farewell Brunch | eventBrunch | event_brunch | G |
-| Guest Count | rsvpGuests | guest_count | H |
-| Meal Preference | rsvpMeal | meal_preference | I |
-| Dietary Notes | rsvpNotes | dietary_notes | J |
-| Guest Name | guestName | guest_name | K |
-| Guest Meal | guestMeal | guest_meal_preference | L |
-| Guest Dietary | guestNotes | guest_dietary_notes | M |
-
-## Meal Options (current)
-- Beef
-- Chicken
-- Fish
-- Vegetarian
+New column: add it to `schema.sql`, then run
+`npx wrangler d1 execute thezapins-db --remote --command "ALTER TABLE rsvp_replies ADD COLUMN new_field TEXT;"`
 
 ## Google Sheet
-- Sheet ID: `16E35hPcNd1mC5xP3fLHb--VGrUDPtbiyDW-zEkVhYzM`
-- Apps Script Project ID: `1hgcxS6IjZbrNbmrzfL6oMDthW24RyuGtR0X4-akF3c6NAI5iDy20Kq8c`
-- Webhook URL: hardcoded in `functions/api/rsvp.js` as fallback (Pages secrets don't work)
+
+Every reply is also posted to the sheet "Zapin Wedding RSVPs"
+(ID `16E35hPcNd1mC5xP3fLHb--VGrUDPtbiyDW-zEkVhYzM`). The Apps Script
+(project `1hgcxS6IjZbrNbmrzfL6oMDthW24RyuGtR0X4-akF3c6NAI5iDy20Kq8c`) was written for
+the old form, so the API sends the old field names and the columns are relabeled:
+
+| Sheet column | Field sent | Holds |
+|--------------|-----------|-------|
+| Name on card | full_name | names |
+| Contact | email | contact |
+| Reply | attending | accepted / declined |
+| Welcome Party | event_welcome | Yes / No |
+| Wedding | event_wedding | Yes when accepted |
+| Breakfast | event_brunch | Yes / No |
+| Guests | guest_count | number attending |
+| Entrées | meal_preference | e.g. "beef x1, fish x1" |
+| Notes | dietary_notes | notes |
+| Guest names (entrée) | guest_name | e.g. "Alex (fish), Jamie (beef)" |
+
+The sheet is a copy. The database is the record; `/admin` reads the database.
+
+## Closing it
+
+`/admin` (password = the `ADMIN_KEY` secret) has an "Online RSVP page" switch.
+Closed, the page shows a "replies are closed" note and the API refuses new replies.
+
+## Local testing
+
+```
+npm run build
+npm run db:init
+npm run dev
+```
+
+Then open `http://localhost:8788/rsvp`. Admin password locally: `local-admin`.

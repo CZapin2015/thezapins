@@ -68,7 +68,6 @@
     <div class="nav-links" id="navLinks">
       <a href="#home">Home</a>
       <a href="#details">Details</a>
-      <a href="#rsvp">RSVP</a>
       <a href="#travel">Hotels</a>
       <a href="#registry">Registry</a>
       <a href="#photos">Photos</a>
@@ -157,123 +156,6 @@
           </div>
         </div>
       </div>
-    </div>
-  </section>
-
-  <!-- RSVP -->
-  <section id="rsvp">
-    <div class="section-inner">
-      <h2 class="section-title reveal">RSVP</h2>
-      <p class="section-sub reveal">Kindly Respond</p>
-      <div class="section-divider reveal-line"></div>
-
-      <form class="rsvp-form reveal-up" id="rsvpForm" method="post" action="/api/rsvp">
-        <div class="form-row">
-          <div class="form-group">
-            <label for="rsvpName">Full Name</label>
-            <input type="text" id="rsvpName" name="full_name" placeholder="First and Last Name" required>
-          </div>
-          <div class="form-group">
-            <label for="rsvpEmail">Email</label>
-            <input type="email" id="rsvpEmail" name="email" placeholder="your@email.com" required>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label>Will You Be Joining Us?</label>
-          <div class="toggle-group">
-            <button type="button" class="toggle-btn active" data-value="accept" onclick="setAttendance(this)">Joyfully Accept</button>
-            <button type="button" class="toggle-btn" data-value="decline" onclick="setAttendance(this)">Regretfully Decline</button>
-          </div>
-          <input type="hidden" id="rsvpAttendance" name="attendance" value="accept">
-        </div>
-
-        <div id="attendingFields">
-        <div class="form-group">
-          <label>Which Events Will You Be Attending?</label>
-          <div class="event-checklist">
-            <label class="event-check">
-              <input type="checkbox" name="event_welcome" id="eventWelcome" value="1">
-              <span class="check-box"></span>
-              <span class="event-info">
-                <span class="event-name">Welcome Party</span>
-                <span class="event-date">Saturday, January 23 &middot; 7:30 PM</span>
-              </span>
-            </label>
-            <label class="event-check">
-              <input type="checkbox" name="event_wedding" id="eventWedding" value="1">
-              <span class="check-box"></span>
-              <span class="event-info">
-                <span class="event-name">Wedding Ceremony <span class="amp">&amp;</span> Reception</span>
-                <span class="event-date">Sunday, January 24 &middot; 5:30 PM</span>
-              </span>
-            </label>
-            <label class="event-check">
-              <input type="checkbox" name="event_brunch" id="eventBrunch" value="1">
-              <span class="check-box"></span>
-              <span class="event-info">
-                <span class="event-name">Farewell Breakfast</span>
-                <span class="event-date">Monday, January 25 &middot; 9:00 AM</span>
-              </span>
-            </label>
-          </div>
-        </div>
-
-        <div class="form-group" id="guestCountGroup">
-          <label>Attending With a Guest?</label>
-          <div class="toggle-group">
-            <button type="button" class="toggle-btn active" data-value="1" onclick="setGuestCount(this)">Just Me</button>
-            <button type="button" class="toggle-btn" data-value="2" onclick="setGuestCount(this)">Me + Guest</button>
-          </div>
-          <input type="hidden" id="rsvpGuests" name="guest_count" value="1">
-        </div>
-
-        <div class="form-group" id="mealGroup">
-          <label for="rsvpMeal">Your Meal Preference</label>
-          <select id="rsvpMeal" name="meal_preference">
-            <option value="">Select...</option>
-            <option value="Beef">Beef</option>
-            <option value="Chicken">Chicken</option>
-            <option value="Fish">Fish</option>
-            <option value="Vegetarian">Vegetarian</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label for="rsvpNotes">Dietary Restrictions or Notes</label>
-          <input type="text" id="rsvpNotes" name="dietary_notes" placeholder="Allergies, kosher, dietary needs...">
-        </div>
-
-        <div class="guest-section" id="guestSection">
-          <div class="guest-section-title">Guest Details</div>
-          <div class="form-group">
-            <label for="guestName">Guest Name</label>
-            <input type="text" id="guestName" name="guest_name" placeholder="Guest's full name">
-          </div>
-          <div class="form-group">
-            <label for="guestMeal">Guest Meal Preference</label>
-            <select id="guestMeal" name="guest_meal_preference">
-              <option value="">Select...</option>
-              <option value="Beef">Beef</option>
-              <option value="Chicken">Chicken</option>
-              <option value="Fish">Fish</option>
-              <option value="Vegetarian">Vegetarian</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="guestNotes">Guest Dietary Restrictions</label>
-            <input type="text" id="guestNotes" name="guest_dietary_notes" placeholder="Allergies, kosher, dietary needs...">
-          </div>
-        </div>
-        </div><!-- /attendingFields -->
-
-        <p class="decline-message" id="declineMessage">We'll miss you! Thank you for letting us know.</p>
-
-        <button type="submit" class="rsvp-btn" id="rsvpBtn">
-          <span class="btn-text">Submit RSVP</span>
-          <span class="btn-loading" style="display:none;">Sending...</span>
-        </button>
-      </form>
-      <div class="rsvp-message" id="rsvpMessage"></div>
     </div>
   </section>
 
